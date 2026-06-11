@@ -1,0 +1,22 @@
+BBS 论坛系统 — 项目代码地址
+
+【GitHub 源码仓库】
+https://github.com/yu8620/WebFinalWork
+
+【默认分支】
+main
+
+【仓库说明】
+- 包含完整前后端源码（Spring Boot + MyBatis + Thymeleaf）
+- 包含项目文档（docs/）与期末提交材料（提交材料/）
+- 数据库脚本位于 docs/数据库/
+
+【克隆方式】
+git clone https://github.com/yu8620/WebFinalWork.git
+
+【项目负责人】
+组长：庾伟伦
+模块：A 庾伟伦 | B 姚凯夫 | C 陈昱辰 | D 林诘錞 | E 熊冠程 | F 贺少鹏
+
+【填写日期】
+2026 年 6 月 11 日
