@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layouts/admin-layout :: head (pageTitle='积分商城管理')}"></head>
+<body>
+<div class="container-fluid">
+    <div class="row">
+        <div th:replace="~{layouts/admin-layout :: sidebar(${activePage}, ${pendingCount})}"></div>
+        <div class="col-md-10 p-4">
+            <h2 class="mb-4">积分商城管理</h2>
+            <div class="alert alert-success py-2" th:if="${success}" th:text="${success}"></div>
+            <div class="alert alert-danger py-2" th:if="${error}" th:text="${error}"></div>
+
+            <div class="card mb-4">
+                <div class="card-header">新增商品</div>
+                <div class="card-body">
+                    <form method="post" action="/admin/shop" class="row g-2">
+                        <input type="hidden" name="_csrf" th:value="${_csrf}" th:if="${_csrf != null}">
+                        <div class="col-md-2">
+                            <input type="text" name="name" class="form-control form-control-sm" placeholder="商品名称" required>
+                        </div>
+                        <div class="col-md-3">
+                            <input type="text" name="description" class="form-control form-control-sm" placeholder="描述">
+                        </div>
+                        <div class="col-md-1">
+                            <input type="text" name="imageUrl" class="form-control form-control-sm" placeholder="图标">
+                        </div>
+                        <div class="col-md-1">
+                            <select name="itemType" class="form-select form-select-sm">
+                                <option value="AVATAR_FRAME">头像框</option>
+                                <option value="BADGE">徽章</option>
+                                <option value="GENERIC">道具</option>
+                            </select>
+                        </div>
+                        <div class="col-md-1">
+                            <input type="text" name="effectKey" class="form-control form-control-sm" placeholder="frame-sakura">
+                        </div>
+                        <div class="col-md-1">
+                            <input type="number" name="price" class="form-control form-control-sm" placeholder="价格" min="1" required>
+                        </div>
+                        <div class="col-md-1">
+                            <input type="number" name="stock" class="form-control form-control-sm" value="-1" title="-1 无限库存">
+                        </div>
+                        <div class="col-md-1">
+                            <input type="number" name="sortOrder" class="form-control form-control-sm" value="0">
+                        </div>
+                        <div class="col-md-2">
+                            <button type="submit" class="btn btn-primary btn-sm">添加</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <div class="card" th:each="item : ${items}">
+                <div class="card-body">
+                    <form th:action="@{/admin/shop/{id}(id=${item.id})}" method="post" class="row g-2 align-items-end">
+                        <input type="hidden" name="_csrf" th:value="${_csrf}" th:if="${_csrf != null}">
+                        <div class="col-md-2">
+                            <input type="text" name="name" class="form-control form-control-sm" th:value="${item.name}" required>
+                        </div>
+                        <div class="col-md-3">
+                            <input type="text" name="description" class="form-control form-control-sm" th:value="${item.description}">
+                        </div>
+                        <div class="col-md-1">
+                            <input type="text" name="imageUrl" class="form-control form-control-sm" th:value="${item.imageUrl}">
+                        </div>
+                        <div class="col-md-1">
+                            <select name="itemType" class="form-select form-select-sm">
+                                <option value="AVATAR_FRAME" th:selected="${item.itemType == 'AVATAR_FRAME'}">头像框</option>
+                                <option value="BADGE" th:selected="${item.itemType == 'BADGE'}">徽章</option>
+                                <option value="GENERIC" th:selected="${item.itemType == 'GENERIC'}">道具</option>
+                            </select>
+                        </div>
+                        <div class="col-md-1">
+                            <input type="text" name="effectKey" class="form-control form-control-sm" th:value="${item.effectKey}">
+                        </div>
+                        <div class="col-md-1">
+                            <input type="number" name="price" class="form-control form-control-sm" th:value="${item.price}" min="1" required>
+                        </div>
+                        <div class="col-md-1">
+                            <input type="number" name="stock" class="form-control form-control-sm" th:value="${item.stock}">
+                        </div>
+                        <div class="col-md-1">
+                            <input type="number" name="sortOrder" class="form-control form-control-sm" th:value="${item.sortOrder}">
+                        </div>
+                        <div class="col-md-1">
+                            <select name="status" class="form-select form-select-sm">
+                                <option value="1" th:selected="${item.status == 1}">上架</option>
+                                <option value="0" th:selected="${item.status == 0}">下架</option>
+                            </select>
+                        </div>
+                        <div class="col-md-2 d-flex gap-1">
+                            <button type="submit" class="btn btn-primary btn-sm">保存</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            <p class="text-muted small mt-3" th:if="${#lists.isEmpty(items)}">暂无商品，请在上方添加。</p>
+        </div>
+    </div>
+</div>
+</body>
+</html>

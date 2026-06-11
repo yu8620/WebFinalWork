@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<!--
+  通用头像组件（支持头像框）
+  th:replace="~{layouts/avatar :: bbs-avatar(${avatarUrl}, ${username}, ${frameCode}, 'md')}"
+  size: sm | md | lg | xl
+-->
+<th:block th:fragment="bbs-avatar(avatarUrl, username, frameCode, size)">
+    <span th:with="s=${size != null ? size : 'md'},
+                   fc=${frameCode != null and !#strings.isEmpty(frameCode) ? frameCode : ''},
+                   letter=${username != null and !#strings.isEmpty(username) ? #strings.substring(username, 0, 1).toUpperCase() : 'U'}"
+          th:class="'bbs-avatar-wrap bbs-avatar-' + ${s} + (${!#strings.isEmpty(fc)} ? ' bbs-frame-' + ${fc} : '')">
+        <span class="bbs-avatar-inner">
+            <img th:if="${avatarUrl != null and !#strings.isEmpty(avatarUrl)}"
+                 th:src="${avatarUrl}" alt="avatar" class="bbs-avatar-img">
+            <span th:unless="${avatarUrl != null and !#strings.isEmpty(avatarUrl)}"
+                  class="bbs-avatar-letter" th:text="${letter}">U</span>
+        </span>
+    </span>
+</th:block>
+</body>
+</html>

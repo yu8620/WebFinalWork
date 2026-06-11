@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>发表新帖 - BBS论坛</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="/static/css/layout.css" rel="stylesheet">
+    <link href="/static/css/theme.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/@wangeditor/editor@5.1.23/dist/css/style.css" rel="stylesheet">
+    <style>
+        #toolbar-container, #editor-container { border: 1px solid var(--bbs-border) !important; border-radius: 10px; }
+        #toolbar-container { border-bottom: none !important; border-radius: 10px 10px 0 0; }
+        #editor-container { border-radius: 0 0 10px 10px; }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/@wangeditor/editor@5.1.23/dist/index.js"></script>
+    <th:block th:replace="~{layouts/app-chrome :: ban-guard-scripts}"></th:block>
+    <th:block th:replace="~{layouts/board-ban-banner :: board-ban-guard-scripts}"></th:block>
+</head>
+<body class="layout-fixed-nav app-layout">
+
+<div th:replace="~{layouts/app-chrome :: top-navbar}"></div>
+<div th:replace="~{layouts/app-chrome :: left-sidebar('', ${boardId})}"></div>
+
+<div class="main-content">
+    <div th:replace="~{layouts/ban-banner :: ban-banner}"></div>
+    <div th:replace="~{layouts/board-ban-banner :: board-ban-banner}"></div>
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb bbs-breadcrumb">
+            <li class="breadcrumb-item"><a href="/">首页</a></li>
+            <li class="breadcrumb-item"><a th:href="@{/boards/{id}(id=${boardId})}" th:text="${board != null} ? ${board.name} : '板块'"></a></li>
+            <li class="breadcrumb-item active">发表新帖</li>
+        </ol>
+    </nav>
+
+    <div class="post-form-card">
+        <h4 class="mb-4">✏️ 发表新帖</h4>
+        <div class="alert alert-danger" th:if="${error}" th:text="${error}"></div>
+
+        <form method="post" th:action="@{/boards/{boardId}/posts(boardId=${boardId})}"
+              onsubmit="return guardBannedAction();">
+            <input type="hidden" name="_csrf" th:value="${_csrf}" th:if="${_csrf != null}">
+            <div class="mb-3">
+                <label class="form-label fw-bold">标题</label>
+                <input type="text" name="title" class="form-control" required placeholder="请输入帖子标题">
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label fw-bold">内容</label>
+                <div id="toolbar-container"></div>
+                <div id="editor-container" style="height: 300px;"></div>
+                <textarea name="content" id="content" style="display:none;" required></textarea>
+            </div>
+
+            <div class="mb-4">
+                <label class="form-label fw-bold">帖子标签（可多选）</label>
+                <div class="d-flex flex-wrap gap-3">
+                    <div class="form-check"><input class="form-check-input tag-checkbox" type="checkbox" name="tags" value="求助" id="tag1"><label class="form-check-label" for="tag1">求助</label></div>
+                    <div class="form-check"><input class="form-check-input tag-checkbox" type="checkbox" name="tags" value="分享" id="tag2"><label class="form-check-label" for="tag2">分享</label></div>
+                    <div class="form-check"><input class="form-check-input tag-checkbox" type="checkbox" name="tags" value="讨论" id="tag3"><label class="form-check-label" for="tag3">讨论</label></div>
+                    <div class="form-check"><input class="form-check-input tag-checkbox" type="checkbox" name="tags" value="公告" id="tag4"><label class="form-check-label" for="tag4">公告</label></div>
+                    <div class="form-check"><input class="form-check-input tag-checkbox" type="checkbox" name="tags" value="技术" id="tag5"><label class="form-check-label" for="tag5">技术</label></div>
+                </div>
+                <small class="text-muted">仅勾选「求助」时可设置悬赏积分；讨论/分享/公告/技术帖不设积分奖励。</small>
+            </div>
+
+            <div class="mb-3 d-none" id="reward-section">
+                <label class="form-label fw-bold">悬赏积分（从您的账户预扣）</label>
+                <input type="number" name="rewardPoints" id="rewardPoints" class="form-control" value="0" min="0" max="100" style="max-width: 200px;">
+                <small class="text-muted">楼主审核回复后，可对有用回复「采纳」并发放全部悬赏；未采纳前驳回帖子将退还积分。</small>
+            </div>
+
+            <button type="submit" class="btn btn-bbs">发布帖子</button>
+            <a th:href="@{/boards/{id}(id=${boardId})}" class="btn btn-outline-secondary ms-2">取消</a>
+        </form>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const editorConfig = {
+            placeholder: '请输入帖子内容...',
+            MENU_CONF: {
+                uploadImage: {
+                    server: '/upload/image',
+                    fieldName: 'file',
+                    maxFileSize: 5 * 1024 * 1024,
+                    maxNumberOfFiles: 5,
+                    allowedFileTypes: ['image/*']
+                }
+            },
+            onChange(editor) {
+                document.getElementById('content').value = editor.getHtml();
+            }
+        };
+
+        const editor = wangEditor.createEditor({
+            selector: '#editor-container',
+            config: editorConfig
+        });
+
+        wangEditor.createToolbar({
+            editor,
+            selector: '#toolbar-container'
+        });
+
+        document.querySelector('form').addEventListener('submit', function() {
+            document.getElementById('content').value = editor.getHtml();
+        });
+
+        const helpTag = document.getElementById('tag1');
+        const rewardSection = document.getElementById('reward-section');
+        const rewardInput = document.getElementById('rewardPoints');
+        function toggleRewardSection() {
+            const show = helpTag && helpTag.checked;
+            rewardSection.classList.toggle('d-none', !show);
+            if (!show && rewardInput) rewardInput.value = '0';
+        }
+        document.querySelectorAll('.tag-checkbox').forEach(cb => cb.addEventListener('change', toggleRewardSection));
+        toggleRewardSection();
+    });
+</script>
+</body>
+</html>

@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layouts/app-chrome :: head-base('积分排行榜')}"></head>
+<body class="layout-fixed-nav app-layout">
+
+<div th:replace="~{layouts/app-chrome :: top-navbar}"></div>
+<div th:replace="~{layouts/app-chrome :: left-sidebar('points', null)}"></div>
+
+<div class="main-content">
+    <th:block th:with="rankDesc=${myRank > 0} ? |我的排名 #${myRank}，继续活跃可提升名次| : '全站用户积分排名'">
+        <div th:replace="~{layouts/points-chrome :: sub-header('积分排行榜', ${rankDesc}, ${balance}, 'rank')}"></div>
+    </th:block>
+
+    <div class="points-panel points-rank-list">
+        <ol class="list-group list-group-numbered list-group-flush mb-0">
+            <li class="list-group-item d-flex justify-content-between align-items-center"
+                th:each="u, stat : ${topUsers}">
+                <div class="d-flex align-items-center gap-2">
+                    <strong th:text="${u.username}">user</strong>
+                    <span th:if="${stat.index == 0}">🥇</span>
+                    <span th:if="${stat.index == 1}">🥈</span>
+                    <span th:if="${stat.index == 2}">🥉</span>
+                </div>
+                <span class="points-rank-score" th:text="${u.points} + ' 分'"></span>
+            </li>
+        </ol>
+        <div class="p-5 text-muted text-center" th:if="${#lists.isEmpty(topUsers)}">
+            <div class="fs-1 mb-2">🏆</div>
+            <p>暂无排行数据</p>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<div th:replace="~{layouts/app-chrome :: poll-scripts}"></div>
+</body>
+</html>

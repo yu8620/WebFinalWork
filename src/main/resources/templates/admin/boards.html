@@ -1,0 +1,71 @@
+﻿<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layouts/admin-layout :: head (pageTitle='板块管理')}"></head>
+<body>
+<div class="container-fluid">
+    <div class="row">
+        <div th:replace="~{layouts/admin-layout :: sidebar(${activePage}, ${pendingCount})}"></div>
+        <div class="col-md-10 p-4">
+            <h2 class="mb-4">板块管理</h2>
+            <div class="alert alert-success" th:if="${success}" th:text="${success}"></div>
+            <div class="alert alert-danger" th:if="${error}" th:text="${error}"></div>
+            <div class="card mb-4">
+                <div class="card-header">➕ 新建板块（须同时任命板块主）</div>
+                <div class="card-body">
+                    <form method="post" action="/admin/boards" class="row g-3">
+                        <input type="hidden" name="_csrf" th:value="${_csrf}" th:if="${_csrf != null}">
+                        <div class="col-md-3">
+                            <label class="form-label">板块名称 *</label>
+                            <input type="text" name="name" class="form-control" required maxlength="50">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">板块描述</label>
+                            <input type="text" name="description" class="form-control" maxlength="200">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">板块主用户名 *</label>
+                            <input type="text" name="ownerUsername" class="form-control" required
+                                   placeholder="如 board_owner_java">
+                        </div>
+                        <div class="col-md-3 d-flex align-items-end">
+                            <button type="submit" class="btn btn-primary w-100">创建并任命</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            <table class="table table-hover">
+                <thead class="table-dark">
+                    <tr><th>ID</th><th>名称/描述/板块主</th><th>帖子数</th><th>创建时间</th><th>操作</th></tr>
+                </thead>
+                <tbody>
+                    <tr th:each="row : ${boardRows}">
+                        <td th:text="${row.board.id}"></td>
+                        <td>
+                            <form th:action="@{/admin/boards/{id}/update(id=${row.board.id})}" method="post" class="row g-2">
+                                <input type="hidden" name="_csrf" th:value="${_csrf}" th:if="${_csrf != null}">
+                                <div class="col-md-3"><input type="text" name="name" class="form-control form-control-sm" th:value="${row.board.name}" required placeholder="板块名称"></div>
+                                <div class="col-md-3"><input type="text" name="description" class="form-control form-control-sm" th:value="${row.board.description}" placeholder="板块描述"></div>
+                                <div class="col-md-4"><input type="text" name="ownerUsername" class="form-control form-control-sm" th:value="${row.board.ownerUsername}" required placeholder="板块主用户名"></div>
+                                <div class="col-md-2"><button type="submit" class="btn btn-sm btn-outline-primary w-100">保存</button></div>
+                            </form>
+                        </td>
+                        <td th:text="${row.postCount}"></td>
+                        <td th:text="${#temporals.format(row.board.createdAt, 'yyyy-MM-dd HH:mm')}"></td>
+                        <td>
+                            <form th:action="@{/admin/boards/{id}/delete(id=${row.board.id})}" method="post" onsubmit="return confirm('确定删除？');" style="display:inline;">
+                                <input type="hidden" name="_csrf" th:value="${_csrf}" th:if="${_csrf != null}">
+                                <button type="submit" class="btn btn-sm btn-outline-danger" th:disabled="${row.postCount > 0}">删除</button>
+                            </form>
+                        </td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(boardRows)}">
+                        <td colspan="5" class="text-center text-muted py-4">暂无板块</td>
+                    </tr>
+                </tbody>
+            </table>
+            <p class="text-muted small">板块下仍有帖子时无法删除。任命板块主后，该用户角色将自动变为 BOARD_OWNER，并负责本板块的帖子审核、置顶、加精与删帖。</p>
+        </div>
+    </div>
+</div>
+</body>
+</html>

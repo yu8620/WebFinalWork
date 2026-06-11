@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layouts/app-chrome :: head-base('搜索')}"></head>
+<body class="layout-fixed-nav app-layout">
+
+<div th:replace="~{layouts/app-chrome :: top-navbar}"></div>
+<div th:replace="~{layouts/app-chrome :: left-sidebar('home', null)}"></div>
+
+<div class="main-content">
+    <div th:replace="~{layouts/ban-banner :: ban-banner}"></div>
+    <div class="bbs-page-header mb-4">
+        <h4 class="bbs-section-title mb-1">搜索</h4>
+        <p class="text-muted small mb-0">按标题、内容、用户名或标签搜索已通过审核的帖子</p>
+    </div>
+
+    <div class="card bbs-surface mb-4">
+        <div class="card-body">
+            <form class="row g-3 align-items-end" method="get" action="/search">
+                <div class="col-md-4">
+                    <label class="form-label small text-muted mb-1">关键词</label>
+                    <input type="search" name="q" class="form-control" placeholder="输入搜索关键词…"
+                           th:value="${keyword}" autofocus>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small text-muted mb-1">搜索范围</label>
+                    <select name="scope" class="form-select">
+                        <option value="all" th:selected="${scope == 'all'}">全部</option>
+                        <option value="title" th:selected="${scope == 'title'}">标题</option>
+                        <option value="content" th:selected="${scope == 'content'}">内容</option>
+                        <option value="username" th:selected="${scope == 'username'}">用户名</option>
+                        <option value="tag" th:selected="${scope == 'tag'}">标签</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small text-muted mb-1">排序方式</label>
+                    <select name="sort" class="form-select">
+                        <option value="desc" th:selected="${sort == 'desc'}">发帖时间 ↓ 最新优先</option>
+                        <option value="asc" th:selected="${sort == 'asc'}">发帖时间 ↑ 最早优先</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small text-muted mb-1">限定板块</label>
+                    <select name="boardId" class="form-select">
+                        <option value="">全部板块</option>
+                        <option th:each="b : ${boards}" th:value="${b.id}" th:text="${b.name}"
+                                th:selected="${boardId != null and boardId == b.id}"></option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <button type="submit" class="btn btn-bbs w-100">搜索</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div th:if="${keyword == null or keyword == ''}" class="bbs-empty">
+        <div class="bbs-empty-icon">🔍</div>
+        <p class="mb-0">输入关键词开始搜索</p>
+    </div>
+
+    <th:block th:if="${keyword != null and keyword != ''}">
+        <div class="mb-3" th:if="${matchedUsers != null and !#lists.isEmpty(matchedUsers)}">
+            <span class="text-muted small me-2">相关用户</span>
+            <a th:each="u : ${matchedUsers}"
+               th:href="@{/search(q=${u.username}, scope='username', sort=${sort}, boardId=${boardId})}"
+               class="bbs-tag bbs-tag-default me-1 text-decoration-none"
+               th:text="'@' + ${u.username}"></a>
+        </div>
+
+        <p class="text-muted small mb-3" th:if="${postPage != null}">
+            在「<strong th:text="${T(org.example.webfinalwork.common.SearchScope).label(scope)}"></strong>」中搜索
+            「<strong th:text="${keyword}"></strong>」，共找到
+            <strong th:text="${postPage.total}"></strong> 条帖子，
+            按<strong th:text="${T(org.example.webfinalwork.common.SearchSort).label(sort)}"></strong>展示
+        </p>
+
+        <div class="card bbs-surface">
+            <div class="card-body p-3">
+                <div class="bbs-post-item" th:each="post : ${postPage.items}">
+                    <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+                        <div class="flex-grow-1">
+                            <span class="badge bbs-badge-essence me-1" th:if="${post.isEssence == 1}">精华</span>
+                            <a th:href="@{/posts/{id}(id=${post.id})}" th:text="${post.title}" class="bbs-post-title"></a>
+                            <span th:if="${post.tags != null and post.tags != ''}"
+                                  th:each="tag : ${#strings.arraySplit(post.tags, ',')}"
+                                  class="bbs-tag bbs-tag-default ms-1" th:text="${tag}"></span>
+                        </div>
+                        <div class="text-muted small text-nowrap">
+                            <span class="bbs-badge-board me-1" th:text="${post.boardName}"></span>
+                            <span th:text="${post.username}"></span>
+                            <th:block th:replace="~{layouts/user-badges :: role-badges(${post.authorIsBoardOwner}, false)}"></th:block>
+                            ·
+                            <span th:text="${#temporals.format(post.createdAt, 'yyyy-MM-dd HH:mm')}"></span>
+                        </div>
+                    </div>
+                    <p class="search-result-preview small text-muted mb-2 mt-2"
+                       th:if="${scope == 'all' or scope == 'content'}"
+                       th:text="${T(org.example.webfinalwork.support.PostPreview).of(post.content, 120)}"></p>
+                    <div class="d-flex gap-2">
+                        <span class="bbs-stat">💬 <span th:text="${post.replyCount}"></span></span>
+                        <span class="bbs-stat">👍 <span th:text="${post.likeCount}"></span></span>
+                        <span class="bbs-stat">⭐ <span th:text="${post.favoriteCount}"></span></span>
+                        <span class="bbs-stat">👁 <span th:text="${post.viewCount}"></span></span>
+                    </div>
+                </div>
+                <div th:if="${postPage == null or #lists.isEmpty(postPage.items)}" class="search-empty-guide py-4 px-2">
+                    <div class="bbs-empty-icon mb-2">📭</div>
+                    <h6 class="mb-2">没有找到匹配的帖子</h6>
+                    <p class="text-muted small mb-3">可以试试以下方式：</p>
+                    <ul class="search-empty-tips text-muted small mb-3">
+                        <li>将搜索范围改为「全部」或更换字段（标题/内容/用户名/标签）</li>
+                        <li>缩短或更换关键词（如「Spring」代替「Spring Boot 整合」）</li>
+                        <li>检查是否误选了板块，可改为「全部板块」再搜</li>
+                        <li>按标签浏览：
+                            <a th:href="@{/search(q='技术', scope='tag', sort=${sort}, boardId=${boardId})}" class="bbs-tag bbs-tag-default text-decoration-none">技术</a>
+                            <a th:href="@{/search(q='分享', scope='tag', sort=${sort}, boardId=${boardId})}" class="bbs-tag bbs-tag-default text-decoration-none">分享</a>
+                            <a th:href="@{/search(q='求助', scope='tag', sort=${sort}, boardId=${boardId})}" class="bbs-tag bbs-tag-default text-decoration-none">求助</a>
+                        </li>
+                        <li>去 <a href="/">首页</a> 查看全站热门推荐</li>
+                    </ul>
+                    <div th:replace="~{layouts/hot-posts :: compact-list(${fallbackHotPosts}, '不妨看看这些热门帖子')}"></div>
+                </div>
+            </div>
+        </div>
+
+        <div th:replace="~{layouts/sidebar :: search-pagination(${postPage}, ${keyword}, ${boardId}, ${scope}, ${sort})}"
+             th:if="${postPage != null and postPage.total > 0}"></div>
+    </th:block>
+</div>
+
+<div th:replace="~{layouts/app-chrome :: poll-scripts}"></div>
+</body>
+</html>

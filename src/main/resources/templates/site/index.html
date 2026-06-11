@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layouts/app-chrome :: head-base('首页')}"></head>
+<body class="layout-fixed-nav app-layout">
+
+<div th:replace="~{layouts/app-chrome :: top-navbar-fixed}"></div>
+<div th:replace="~{layouts/app-chrome :: left-sidebar('home', null)}"></div>
+
+<div class="main-content">
+    <div th:replace="~{layouts/site-nav :: board-owner-audit-banner}"></div>
+    <div th:replace="~{layouts/ban-banner :: ban-banner}"></div>
+    <div class="bbs-page-header d-flex justify-content-between align-items-center mb-4">
+        <h4 class="bbs-section-title mb-0">论坛板块</h4>
+        <a href="/login" class="btn btn-bbs btn-sm" th:if="${session.user == null}">登录后发帖</a>
+    </div>
+
+    <div class="row g-3">
+        <div class="col-md-6 col-lg-4" th:each="board : ${boards}" th:if="${board.name != '课程作业'}">
+            <div class="card board-card h-100">
+                <div class="card-body">
+                    <div class="d-flex align-items-center mb-3">
+                        <div class="bbs-board-icon">📌</div>
+                        <h5 class="card-title ms-3 mb-0 fw-bold" th:text="${board.name}"></h5>
+                    </div>
+                    <p class="card-text text-secondary small mb-3" th:text="${board.description}"></p>
+                    <a th:href="@{/boards/{id}(id=${board.id})}" class="btn btn-bbs btn-sm">进入板块</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="mt-5">
+        <h5 class="bbs-section-title mb-4">热门推荐</h5>
+        <p class="text-muted small mb-3">综合回复、点赞、收藏互动量推荐</p>
+        <div class="row g-3">
+            <div class="col-md-6" th:each="post : ${hotPosts}">
+                <div class="card hot-post-card h-100">
+                    <div class="card-body">
+                        <div th:if="${#strings.contains(post.content, '&lt;img')}" class="mb-3">
+                            <img th:src="${#strings.substringAfter(#strings.substringAfter(post.content, 'src=&quot;'), '&quot;')}"
+                                 class="w-100 rounded-3"
+                                 style="max-height: 180px; object-fit: cover;"
+                                 onerror="this.style.display='none'">
+                        </div>
+                        <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                            <a th:href="@{/posts/{id}(id=${post.id})}" class="bbs-post-title fs-6" th:text="${post.title}"></a>
+                            <span class="bbs-badge-board flex-shrink-0" th:text="${post.boardName}"></span>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <span class="bbs-stat">💬 <span th:text="${post.replyCount}"></span></span>
+                            <span class="bbs-stat">👍 <span th:text="${post.likeCount}"></span></span>
+                            <span class="bbs-stat">⭐ <span th:text="${post.favoriteCount}"></span></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-12" th:if="${#lists.isEmpty(hotPosts)}">
+                <div class="bbs-empty">
+                    <div class="bbs-empty-icon">📭</div>
+                    <p class="mb-0">暂无热门帖子</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div th:replace="~{layouts/app-chrome :: poll-scripts}"></div>
+</body>
+</html>

@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layouts/admin-layout :: head (pageTitle='操作日志')}"></head>
+<body>
+<div class="container-fluid">
+    <div class="row">
+        <div th:replace="~{layouts/admin-layout :: sidebar(${activePage}, ${pendingCount})}"></div>
+        <div class="col-md-10 p-4">
+            <h2 class="mb-4">操作日志</h2>
+            <form class="row g-2 mb-3" method="get" action="/admin/logs">
+                <div class="col-md-3">
+                    <input type="text" name="keyword" class="form-control" placeholder="用户名/描述"
+                           th:value="${keyword}">
+                </div>
+                <div class="col-md-2">
+                    <select name="operationType" class="form-select">
+                        <option value="">全部类型</option>
+                        <option value="INSERT" th:selected="${operationType == 'INSERT'}">INSERT</option>
+                        <option value="UPDATE" th:selected="${operationType == 'UPDATE'}">UPDATE</option>
+                        <option value="DELETE" th:selected="${operationType == 'DELETE'}">DELETE</option>
+                        <option value="LOGIN" th:selected="${operationType == 'LOGIN'}">LOGIN</option>
+                        <option value="LOGIN_FAIL" th:selected="${operationType == 'LOGIN_FAIL'}">LOGIN_FAIL</option>
+                        <option value="LOGOUT" th:selected="${operationType == 'LOGOUT'}">LOGOUT</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <select name="tableName" class="form-select">
+                        <option value="">全部表</option>
+                        <option value="users" th:selected="${tableName == 'users'}">users</option>
+                        <option value="posts" th:selected="${tableName == 'posts'}">posts</option>
+                        <option value="replies" th:selected="${tableName == 'replies'}">replies</option>
+                        <option value="boards" th:selected="${tableName == 'boards'}">boards</option>
+                    </select>
+                </div>
+                <div class="col-md-2"><button type="submit" class="btn btn-primary w-100">搜索</button></div>
+                <div class="col-md-2"><a href="/admin/logs" class="btn btn-outline-secondary w-100">重置</a></div>
+            </form>
+            <table class="table table-sm table-hover">
+                <thead class="table-dark">
+                    <tr><th>时间</th><th>用户</th><th>类型</th><th>表名</th><th>描述</th><th>IP</th></tr>
+                </thead>
+                <tbody>
+                    <tr th:each="log : ${logPage.items}">
+                        <td th:text="${#temporals.format(log.createdAt, 'MM-dd HH:mm:ss')}"></td>
+                        <td th:text="${log.username}"></td>
+                        <td><span class="badge bg-primary" th:text="${log.operationType}"></span></td>
+                        <td th:text="${log.tableName}"></td>
+                        <td th:text="${log.description}"></td>
+                        <td th:text="${log.ipAddress}"></td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(logPage.items)}">
+                        <td colspan="6" class="text-center text-muted py-4">暂无匹配日志</td>
+                    </tr>
+                </tbody>
+            </table>
+            <div th:replace="~{layouts/admin-layout :: pagination(${logPage}, '/admin/logs', ${keyword}, null, null, null, null, ${operationType}, ${tableName})}"></div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

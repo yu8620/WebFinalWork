@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<th:block th:fragment="board-links(currentBoardId)">
+    <hr>
+    <div class="nav-section-label">论坛板块</div>
+    <a th:each="b : ${navBoards}"
+       th:href="@{/boards/{id}(id=${b.id})}"
+       th:class="'nav-link d-flex align-items-center' + (${currentBoardId != null and currentBoardId == b.id} ? ' active' : '')">
+        <span class="board-nav-icon" th:text="${#strings.substring(b.name, 0, 1)}">板</span>
+        <span th:text="${b.name}">板块</span>
+    </a>
+</th:block>
+
+<th:block th:fragment="tag-filter(boardId, currentTag)">
+    <div class="bbs-tag-bar d-flex flex-wrap gap-2 align-items-center">
+        <span class="bbs-tag-bar-label">🏷️ 标签筛选</span>
+        <a th:href="@{/boards/{id}(id=${boardId})}"
+           th:class="'bbs-tag ' + (${currentTag == null} ? 'bbs-tag-active' : 'bbs-tag-default')">全部</a>
+        <a th:each="t : ${postTags}"
+           th:href="@{/boards/{id}(id=${boardId}, tag=${t})}"
+           th:class="'bbs-tag ' + (${currentTag == t} ? 'bbs-tag-active' : 'bbs-tag-default')"
+           th:text="${t}">标签</a>
+    </div>
+</th:block>
+
+<th:block th:fragment="pagination(pageResult, basePath, tag)">
+    <nav th:if="${pageResult != null and pageResult.totalPages > 1}" class="mt-3">
+        <ul class="pagination pagination-sm justify-content-center mb-0">
+            <li class="page-item" th:classappend="${!pageResult.hasPrev()} ? 'disabled'">
+                <a class="page-link"
+                   th:href="${tag != null} ? @{${basePath}(page=${pageResult.page - 1}, tag=${tag})} : @{${basePath}(page=${pageResult.page - 1})}">上一页</a>
+            </li>
+            <li class="page-item disabled">
+                <span class="page-link" th:text="${pageResult.page} + ' / ' + ${pageResult.totalPages}"></span>
+            </li>
+            <li class="page-item" th:classappend="${!pageResult.hasNext()} ? 'disabled'">
+                <a class="page-link"
+                   th:href="${tag != null} ? @{${basePath}(page=${pageResult.page + 1}, tag=${tag})} : @{${basePath}(page=${pageResult.page + 1})}">下一页</a>
+            </li>
+        </ul>
+        <p class="text-center text-muted small mt-2" th:text="'共 ' + ${pageResult.total} + ' 条'"></p>
+    </nav>
+</th:block>
+
+<th:block th:fragment="search-pagination(pageResult, keyword, boardId, scope, sort)">
+    <nav th:if="${pageResult != null and pageResult.totalPages > 1}" class="mt-3">
+        <ul class="pagination pagination-sm justify-content-center mb-0">
+            <li class="page-item" th:classappend="${!pageResult.hasPrev()} ? 'disabled'">
+                <a class="page-link"
+                   th:href="@{/search(q=${keyword}, scope=${scope}, sort=${sort}, boardId=${boardId}, page=${pageResult.page - 1})}">上一页</a>
+            </li>
+            <li class="page-item disabled">
+                <span class="page-link" th:text="${pageResult.page} + ' / ' + ${pageResult.totalPages}"></span>
+            </li>
+            <li class="page-item" th:classappend="${!pageResult.hasNext()} ? 'disabled'">
+                <a class="page-link"
+                   th:href="@{/search(q=${keyword}, scope=${scope}, sort=${sort}, boardId=${boardId}, page=${pageResult.page + 1})}">下一页</a>
+            </li>
+        </ul>
+        <p class="text-center text-muted small mt-2" th:text="'共 ' + ${pageResult.total} + ' 条'"></p>
+    </nav>
+</th:block>
+
+<th:block th:fragment="admin-pagination(pageResult, basePath)">
+    <nav th:if="${pageResult != null and pageResult.totalPages > 1}" class="mt-3">
+        <ul class="pagination pagination-sm justify-content-center mb-0">
+            <li class="page-item" th:classappend="${!pageResult.hasPrev()} ? 'disabled'">
+                <a class="page-link" th:href="@{${basePath}(page=${pageResult.page - 1})}">上一页</a>
+            </li>
+            <li class="page-item disabled">
+                <span class="page-link" th:text="${pageResult.page} + ' / ' + ${pageResult.totalPages}"></span>
+            </li>
+            <li class="page-item" th:classappend="${!pageResult.hasNext()} ? 'disabled'">
+                <a class="page-link" th:href="@{${basePath}(page=${pageResult.page + 1})}">下一页</a>
+            </li>
+        </ul>
+        <p class="text-center text-muted small mt-2" th:text="'共 ' + ${pageResult.total} + ' 条'"></p>
+    </nav>
+</th:block>
+</body>
+</html>

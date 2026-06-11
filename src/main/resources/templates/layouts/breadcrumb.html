@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<!--
+  板块页面包屑：th:replace="~{layouts/breadcrumb :: board-hero(${board.name})}"
+-->
+<th:block th:fragment="board-hero(currentLabel)">
+    <nav aria-label="breadcrumb" class="bbs-breadcrumb-bar board-hero-breadcrumb">
+        <a href="/" class="bbs-breadcrumb-home" title="返回论坛首页">
+            <span class="bbs-breadcrumb-home-arrow" aria-hidden="true">←</span>
+            <span class="bbs-breadcrumb-home-icon" aria-hidden="true">🏠</span>
+            <span>返回首页</span>
+        </a>
+        <span class="bbs-breadcrumb-sep" aria-hidden="true">/</span>
+        <span class="bbs-breadcrumb-current" th:text="${currentLabel}">当前页</span>
+    </nav>
+</th:block>
+
+<th:block th:fragment="post-detail(boardId, boardName, postTitle)">
+    <nav aria-label="breadcrumb" class="bbs-breadcrumb-bar post-detail-breadcrumb">
+        <a href="/" class="bbs-breadcrumb-home" title="返回论坛首页">
+            <span class="bbs-breadcrumb-home-arrow" aria-hidden="true">←</span>
+            <span class="bbs-breadcrumb-home-icon" aria-hidden="true">🏠</span>
+            <span>返回首页</span>
+        </a>
+        <span class="bbs-breadcrumb-sep" aria-hidden="true">/</span>
+        <a th:href="@{/boards/{id}(id=${boardId})}" class="bbs-breadcrumb-link" th:text="${boardName}">板块</a>
+        <span class="bbs-breadcrumb-sep" aria-hidden="true">/</span>
+        <span class="bbs-breadcrumb-current post-detail-breadcrumb-title" th:text="${postTitle}">帖子详情</span>
+    </nav>
+</th:block>
+</body>
+</html>

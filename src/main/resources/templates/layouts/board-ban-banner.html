@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<th:block th:fragment="board-ban-banner">
+    <div class="alert alert-warning bbs-ban-banner mb-3 d-flex justify-content-between align-items-center flex-wrap gap-2"
+         th:if="${boardBanActive}" role="alert">
+        <div>
+            <strong>本板块已封禁</strong>
+            <span th:text="${boardBanMessage}">你已被本板块封禁，仅可浏览。</span>
+        </div>
+        <a th:href="@{/board-ban-appeal/{boardId}(boardId=${boardBanBoardId})}" class="btn btn-sm btn-dark">提交板块申诉</a>
+    </div>
+</th:block>
+
+<th:block th:fragment="board-ban-guard-scripts">
+    <script th:inline="javascript">
+        window.BBS_BOARD_BAN_ACTIVE = /*[[${boardBanActive}]]*/ false;
+        window.BBS_BOARD_BAN_MESSAGE = /*[[${boardBanMessage}]]*/ '你已被本板块封禁，无法在本板块进行此操作';
+    </script>
+</th:block>
+</body>
+</html>

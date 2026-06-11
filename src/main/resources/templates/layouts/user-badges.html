@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<!--
+  身份徽标 + 纪念徽章
+  th:replace="~{layouts/user-badges :: role-badges(${post.authorIsBoardOwner}, false)}"
+  th:replace="~{layouts/user-badges :: honor-badge(${post.displayBadge})}"
+-->
+<th:block th:fragment="role-badges(authorIsBoardOwner, isPostAuthor)">
+    <span th:if="${authorIsBoardOwner == true or authorIsBoardOwner == 1}"
+          class="bbs-role-badge bbs-role-badge-moderator" title="板块主">版主</span>
+    <span th:if="${isPostAuthor == true or isPostAuthor == 1}"
+          class="bbs-role-badge bbs-role-badge-lz" title="发帖人">楼主</span>
+</th:block>
+
+<th:block th:fragment="honor-badge(displayBadge)">
+    <span th:if="${displayBadge != null and !#strings.isEmpty(displayBadge)}"
+          th:class="'bbs-honor-badge bbs-honor-' + ${displayBadge}"
+          th:title="${T(org.example.webfinalwork.support.BadgeLabels).label(displayBadge)}">
+        <span th:text="${T(org.example.webfinalwork.support.BadgeLabels).icon(displayBadge)}">🏅</span>
+        <span th:text="${T(org.example.webfinalwork.support.BadgeLabels).label(displayBadge)}">纪念徽章</span>
+    </span>
+</th:block>
+</body>
+</html>

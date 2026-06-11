@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layouts/admin-layout :: head (pageTitle='用户管理')}"></head>
+<body>
+<div class="container-fluid">
+    <div class="row">
+        <div th:replace="~{layouts/admin-layout :: sidebar(${activePage}, ${pendingCount})}"></div>
+        <div class="col-md-10 p-4">
+            <h2 class="mb-4">用户管理</h2>
+            <div class="alert alert-success py-2" th:if="${success}" th:text="${success}"></div>
+            <div class="alert alert-danger py-2" th:if="${error}" th:text="${error}"></div>
+            <form class="row g-2 mb-3" method="get" action="/admin/users">
+                <div class="col-md-4">
+                    <input type="text" name="keyword" class="form-control" placeholder="用户名/邮箱"
+                           th:value="${keyword}">
+                </div>
+                <div class="col-md-2">
+                    <select name="role" class="form-select">
+                        <option value="">全部角色</option>
+                        <option value="USER" th:selected="${role == 'USER'}">USER</option>
+                        <option value="ADMIN" th:selected="${role == 'ADMIN'}">ADMIN</option>
+                        <option value="BOARD_OWNER" th:selected="${role == 'BOARD_OWNER'}">BOARD_OWNER</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <select name="status" class="form-select">
+                        <option value="">全部状态</option>
+                        <option value="1" th:selected="${status != null and status == 1}">正常</option>
+                        <option value="0" th:selected="${status != null and status == 0}">封禁</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <button type="submit" class="btn btn-primary w-100">搜索</button>
+                </div>
+                <div class="col-md-2">
+                    <a href="/admin/users" class="btn btn-outline-secondary w-100">重置</a>
+                </div>
+            </form>
+            <table class="table table-hover">
+                <thead class="table-dark">
+                    <tr>
+                        <th>ID</th><th>用户名</th><th>邮箱</th><th>角色</th><th>积分</th><th>状态</th><th>注册时间</th><th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="user : ${userPage.items}">
+                        <td th:text="${user.id}"></td>
+                        <td th:text="${user.username}"></td>
+                        <td th:text="${user.email}"></td>
+                        <td>
+                            <span class="badge bg-danger" th:if="${user.role == 'ADMIN'}" th:text="${user.role}"></span>
+                            <span class="badge bg-primary" th:if="${user.role == 'BOARD_OWNER'}" th:text="${user.role}"></span>
+                            <span class="badge bg-secondary" th:if="${user.role != 'ADMIN' and user.role != 'BOARD_OWNER'}" th:text="${user.role}"></span>
+                        </td>
+                        <td th:text="${user.points}"></td>
+                        <td><span class="badge" th:classappend="${user.status == 1} ? 'bg-success' : 'bg-secondary'" th:text="${user.status == 1} ? '正常' : '封禁'"></span></td>
+                        <td th:text="${#temporals.format(user.createdAt, 'yyyy-MM-dd')}"></td>
+                        <td>
+                            <form th:if="${user.role != 'ADMIN'}" th:action="@{/admin/users/{id}/toggle(id=${user.id})}" method="post" style="display:inline;">
+                                <input type="hidden" name="_csrf" th:value="${_csrf}" th:if="${_csrf != null}">
+                                <button type="submit" class="btn btn-sm btn-warning">封禁/解封</button>
+                            </form>
+                            <form th:action="@{/admin/users/{id}/points(id=${user.id})}" method="post" style="display:inline;">
+                                <input type="hidden" name="_csrf" th:value="${_csrf}" th:if="${_csrf != null}">
+                                <input type="number" name="points" th:value="${user.points}" style="width:60px;" class="form-control d-inline">
+                                <button type="submit" class="btn btn-sm btn-primary">改积分</button>
+                            </form>
+                        </td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(userPage.items)}">
+                        <td colspan="8" class="text-center text-muted py-4">暂无匹配用户</td>
+                    </tr>
+                </tbody>
+            </table>
+            <div th:replace="~{layouts/admin-layout :: pagination(${userPage}, '/admin/users', ${keyword}, ${role}, ${status}, null, null, null, null)}"></div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

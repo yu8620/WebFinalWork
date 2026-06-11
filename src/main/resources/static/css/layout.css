@@ -1,0 +1,135 @@
+/* 全局布局变量 — 导航栏高度写死，所有页面严格对齐 */
+:root {
+    --navbar-height: 64px;
+    --sidebar-width: 220px;
+    --content-padding: 24px;
+}
+
+/* 固定顶栏页面（首页）：body 整体下移，避免内容被遮挡 */
+body.layout-fixed-nav {
+    padding-top: var(--navbar-height);
+}
+
+/* 顶栏：固定高度，内容垂直居中，禁止溢出撑高 */
+.navbar.app-navbar,
+.navbar.app-navbar-static {
+    height: var(--navbar-height);
+    min-height: var(--navbar-height);
+    max-height: var(--navbar-height);
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+    box-sizing: border-box;
+    overflow: hidden;
+}
+
+.navbar.app-navbar > .container-fluid,
+.navbar.app-navbar-static > .container-fluid {
+    height: 100%;
+    display: flex;
+    align-items: center;
+    flex-wrap: nowrap;
+}
+
+.navbar.app-navbar .navbar-search .form-control,
+.navbar.app-navbar .navbar-search .input-group-text {
+    padding-top: 0.35rem;
+    padding-bottom: 0.35rem;
+    font-size: 0.9rem;
+}
+
+/* 左侧导航：紧贴顶栏下方 */
+.left-nav {
+    position: fixed;
+    top: var(--navbar-height);
+    left: 0;
+    width: var(--sidebar-width);
+    height: calc(100vh - var(--navbar-height));
+    background: white;
+    border-right: 1px solid #e5e7eb;
+    padding: 20px 0;
+    box-shadow: 2px 0 10px rgba(0, 0, 0, 0.03);
+    z-index: 1020;
+    overflow-y: auto;
+}
+
+.left-nav .nav-link {
+    color: #374151;
+    padding: 12px 25px;
+    margin: 4px 15px;
+    border-radius: 8px;
+    transition: all 0.2s;
+}
+
+/* 侧栏链接样式由 theme.css 统一管理 */
+
+/* 主内容区：仅偏移侧栏，不再重复叠加顶栏高度 */
+.main-content {
+    margin-left: var(--sidebar-width);
+    padding: var(--content-padding) 30px 30px;
+    min-height: calc(100vh - var(--navbar-height));
+}
+
+/* 普通消息角标（红色） */
+.notification-badge {
+    position: absolute;
+    top: 2px;
+    right: -6px;
+    background: #ef4444;
+    color: white;
+    font-size: 10px;
+    padding: 1px 5px;
+    border-radius: 10px;
+}
+
+/* 管理后台待审核角标（橙色，与消息区分） */
+.admin-audit-badge {
+    background: #f59e0b;
+    color: #1f2937;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 10px;
+    margin-left: 6px;
+}
+.nav-admin-badge-inline {
+    position: absolute;
+    top: 2px;
+    right: -8px;
+}
+
+/* 管理员专属审核提醒条 */
+.admin-audit-banner {
+    background: linear-gradient(135deg, #fff7ed 0%, #ffedd5 100%);
+    border: 1px solid #fdba74;
+    border-radius: 12px;
+    padding: 14px 18px;
+    margin-bottom: 20px;
+    box-shadow: 0 2px 8px rgba(245, 158, 11, 0.15);
+}
+.admin-audit-banner-inner {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    color: #9a3412;
+}
+
+/* 帖子详情页审核操作栏 */
+.audit-action-bar {
+    background: linear-gradient(135deg, #fff7ed 0%, #fef3c7 100%);
+    border: 1px solid #fbbf24;
+    border-radius: 12px;
+    padding: 16px 20px;
+    margin-bottom: 20px;
+}
+
+/* 帖子详情页管理操作栏（管理员/板块主/板块管理员） */
+.post-moderation-bar {
+    background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+    border: 1px solid #93c5fd;
+    border-radius: 12px;
+    padding: 16px 20px;
+    margin-bottom: 20px;
+    color: #1e40af;
+}

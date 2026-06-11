@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layouts/app-chrome :: head-base('板块封禁管理')}"></head>
+<body class="auth-page">
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-md-2 p-0 owner-sidebar" style="min-height:100vh;background:#1a1a2e;">
+            <div class="p-3">
+                <h4 class="text-white mb-1">📌 板块主工作台</h4>
+                <p class="text-white-50 small mb-4" th:text="'管理：' + ${board.name}"></p>
+                <nav class="nav flex-column">
+                    <a class="nav-link text-white-50" href="/board-owner/audit" style="border-radius:8px;">✅ 帖子审核</a>
+                    <a class="nav-link active text-white" href="/board-owner/bans" style="border-radius:8px;">
+                        🚫 板块封禁
+                        <span class="badge bg-danger ms-1" th:if="${pendingAppealCount > 0}" th:text="${pendingAppealCount}"></span>
+                    </a>
+                    <hr class="border-secondary">
+                    <a class="nav-link text-white-50" th:href="@{/boards/{id}(id=${board.id})}">📂 进入板块</a>
+                    <a class="nav-link text-white-50" href="/">🏠 返回首页</a>
+                    <a class="nav-link text-danger" href="/logout">🚪 退出登录</a>
+                </nav>
+            </div>
+        </div>
+        <div class="col-md-10 p-4">
+            <div class="alert alert-success" th:if="${success}" th:text="${success}"></div>
+            <div class="alert alert-danger" th:if="${error}" th:text="${error}"></div>
+
+            <h2 class="bbs-section-title mb-2">板块封禁管理</h2>
+            <p class="text-muted mb-4">在本板块封禁的用户仅无法在本板块互动，其他板块不受影响。</p>
+
+            <div class="card bbs-surface mb-4">
+                <div class="card-header">封禁用户</div>
+                <div class="card-body">
+                    <form method="post" action="/board-owner/bans" class="row g-2 align-items-end">
+                        <input type="hidden" name="_csrf" th:value="${_csrf}" th:if="${_csrf != null}">
+                        <div class="col-md-3">
+                            <label class="form-label">用户名</label>
+                            <input type="text" name="username" class="form-control" required placeholder="要封禁的用户名">
+                        </div>
+                        <div class="col-md-5">
+                            <label class="form-label">封禁原因（选填）</label>
+                            <input type="text" name="reason" class="form-control" placeholder="如：多次发布违规内容">
+                        </div>
+                        <div class="col-md-2">
+                            <button type="submit" class="btn btn-danger w-100"
+                                    onclick="return confirm('确认在本板块封禁该用户？');">封禁</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <div class="card bbs-surface mb-4">
+                <div class="card-header">已封禁用户</div>
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0 align-middle">
+                        <thead style="background:var(--bbs-bg);">
+                            <tr><th>用户名</th><th>封禁时间</th><th>原因</th><th>操作</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="ban : ${banList}">
+                                <td th:text="${ban.username}"></td>
+                                <td th:text="${#temporals.format(ban.createdAt, 'yyyy-MM-dd HH:mm')}"></td>
+                                <td th:text="${ban.reason != null ? ban.reason : '—'}"></td>
+                                <td>
+                                    <form th:action="@{/board-owner/bans/{uid}/unban(uid=${ban.userId})}" method="post" class="d-inline">
+                                        <input type="hidden" name="_csrf" th:value="${_csrf}" th:if="${_csrf != null}">
+                                        <button type="submit" class="btn btn-sm btn-outline-success">解封</button>
+                                    </form>
+                                </td>
+                            </tr>
+                            <tr th:if="${#lists.isEmpty(banList)}">
+                                <td colspan="4" class="text-center text-muted py-4">暂无封禁用户</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <h3 class="h5 mb-3">封禁申诉审核
+                <span class="badge bg-danger" th:if="${pendingAppealCount > 0}" th:text="${pendingAppealCount} + ' 条待办'"></span>
+            </h3>
+
+            <div th:each="appeal : ${appealPage.items}" class="card bbs-surface mb-3">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-2">
+                        <div>
+                            <strong th:text="${appeal.username}"></strong>
+                            <span class="badge ms-2"
+                                  th:classappend="${appeal.status == 0} ? 'bg-warning text-dark' : (${appeal.status == 1} ? 'bg-success' : 'bg-secondary')"
+                                  th:text="${appeal.status == 0} ? '待审核' : (${appeal.status == 1} ? '已通过' : '已驳回')"></span>
+                        </div>
+                        <small class="text-muted" th:text="${#temporals.format(appeal.createdAt, 'yyyy-MM-dd HH:mm')}"></small>
+                    </div>
+                    <p class="mb-2" th:text="${appeal.content}"></p>
+                    <div class="d-flex flex-wrap gap-2 mb-3" th:if="${!#lists.isEmpty(appeal.imageList)}">
+                        <a th:each="img : ${appeal.imageList}" th:href="${img}" target="_blank">
+                            <img th:src="${img}" alt="作证图片" class="rounded border" style="max-width:120px;max-height:120px;object-fit:cover;">
+                        </a>
+                    </div>
+                    <p class="text-muted small" th:if="${appeal.reviewerNote != null}" th:text="'审核备注：' + ${appeal.reviewerNote}"></p>
+                    <div class="d-flex flex-wrap gap-2" th:if="${appeal.status == 0}">
+                        <form th:action="@{/board-owner/ban-appeals/{id}/approve(id=${appeal.id})}" method="post" class="d-flex gap-2">
+                            <input type="hidden" name="_csrf" th:value="${_csrf}" th:if="${_csrf != null}">
+                            <input type="text" name="reviewerNote" class="form-control form-control-sm" style="min-width:200px;" placeholder="通过备注（选填）">
+                            <button type="submit" class="btn btn-sm btn-success">通过并解封</button>
+                        </form>
+                        <form th:action="@{/board-owner/ban-appeals/{id}/reject(id=${appeal.id})}" method="post" class="d-flex gap-2">
+                            <input type="hidden" name="_csrf" th:value="${_csrf}" th:if="${_csrf != null}">
+                            <input type="text" name="reviewerNote" class="form-control form-control-sm" style="min-width:200px;" placeholder="驳回理由（必填）" required>
+                            <button type="submit" class="btn btn-sm btn-outline-danger">驳回</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            <div class="text-center text-muted py-4" th:if="${#lists.isEmpty(appealPage.items)}">暂无申诉记录</div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

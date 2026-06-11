@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <th:block th:replace="~{layouts/app-chrome :: head-base('板块封禁申诉')}"></th:block>
+    <th:block th:replace="~{layouts/board-ban-banner :: board-ban-guard-scripts}"></th:block>
+</head>
+<body class="layout-fixed-nav app-layout">
+
+<div th:replace="~{layouts/app-chrome :: top-navbar}"></div>
+<div th:replace="~{layouts/app-chrome :: left-sidebar('profile', ${board.id})}"></div>
+
+<div class="main-content">
+    <div th:replace="~{layouts/ban-banner :: ban-banner}"></div>
+    <div th:replace="~{layouts/board-ban-banner :: board-ban-banner}"></div>
+
+    <div class="bbs-page-banner">
+        <h4 class="mb-1">📨 板块封禁申诉</h4>
+        <small class="text-muted" th:text="'向「' + ${board.name} + '」板块主说明情况并上传作证图片'"></small>
+    </div>
+
+    <div class="alert alert-success" th:if="${success}" th:text="${success}"></div>
+    <div class="alert alert-danger" th:if="${error}" th:text="${error}"></div>
+
+    <div class="card mb-4" th:if="${latestAppeal != null}">
+        <div class="card-header">最近申诉记录</div>
+        <div class="card-body">
+            <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-2">
+                <span class="badge"
+                      th:classappend="${latestAppeal.status == 0} ? 'bg-warning text-dark' : (${latestAppeal.status == 1} ? 'bg-success' : 'bg-secondary')"
+                      th:text="${latestAppeal.status == 0} ? '待审核' : (${latestAppeal.status == 1} ? '已通过' : '已驳回')"></span>
+                <small class="text-muted" th:text="${#temporals.format(latestAppeal.createdAt, 'yyyy-MM-dd HH:mm')}"></small>
+            </div>
+            <p class="mb-2" th:text="${latestAppeal.content}"></p>
+            <div class="d-flex flex-wrap gap-2 mb-2" th:if="${!#lists.isEmpty(latestAppeal.imageList)}">
+                <a th:each="img : ${latestAppeal.imageList}" th:href="${img}" target="_blank">
+                    <img th:src="${img}" alt="作证图片" class="rounded border" style="max-width:120px;max-height:120px;object-fit:cover;">
+                </a>
+            </div>
+            <p class="text-muted small mb-0" th:if="${latestAppeal.reviewerNote != null}" th:text="'板块主备注：' + ${latestAppeal.reviewerNote}"></p>
+        </div>
+    </div>
+
+    <div class="card" th:if="${canSubmit}">
+        <div class="card-header">提交申诉</div>
+        <div class="card-body">
+            <form method="post" th:action="@{/board-ban-appeal/{boardId}(boardId=${board.id})}" id="appeal-form">
+                <input type="hidden" name="_csrf" th:value="${_csrf}" th:if="${_csrf != null}">
+                <input type="hidden" name="imageUrls" id="imageUrls" value="">
+                <div class="mb-3">
+                    <label class="form-label">申诉说明 <span class="text-danger">*</span></label>
+                    <textarea class="form-control" name="content" rows="6" maxlength="2000" required
+                              placeholder="请说明您认为本板块封禁不合理的原因…"></textarea>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">作证图片（选填，最多 3 张）</label>
+                    <div class="d-flex flex-wrap gap-2 mb-2" id="image-preview"></div>
+                    <input type="file" id="image-input" accept="image/*" class="d-none">
+                    <button type="button" class="btn btn-outline-secondary btn-sm" id="image-btn">上传图片</button>
+                </div>
+                <button type="submit" class="btn btn-bbs">提交申诉</button>
+                <a th:href="@{/boards/{id}(id=${board.id})}" class="btn btn-outline-secondary ms-2">返回板块</a>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<div th:replace="~{layouts/app-chrome :: poll-scripts}"></div>
+<script src="/static/js/board-ban-appeal.js"></script>
+</body>
+</html>

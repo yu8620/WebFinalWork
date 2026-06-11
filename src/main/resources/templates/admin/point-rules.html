@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layouts/admin-layout :: head (pageTitle='积分规则')}"></head>
+<body>
+<div class="container-fluid">
+    <div class="row">
+        <div th:replace="~{layouts/admin-layout :: sidebar(${activePage}, ${pendingCount})}"></div>
+        <div class="col-md-10 p-4">
+            <h2 class="mb-4">积分规则配置</h2>
+            <div class="alert alert-success py-2" th:if="${success}" th:text="${success}"></div>
+            <div class="alert alert-danger py-2" th:if="${error}" th:text="${error}"></div>
+            <p class="text-muted small">悬赏类规则（预扣/退还/采纳）以帖子实际金额为准；此处分值仅作展示参考。</p>
+
+            <div class="card mb-3" th:each="r : ${rules}">
+                <div class="card-body">
+                    <form th:action="@{/admin/point-rules/{id}(id=${r.id})}" method="post" class="row g-2 align-items-end">
+                        <input type="hidden" name="_csrf" th:value="${_csrf}" th:if="${_csrf != null}">
+                        <div class="col-md-2">
+                            <label class="form-label small text-muted">编码</label>
+                            <input type="text" class="form-control form-control-sm" th:value="${r.ruleCode}" readonly>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label small text-muted">名称</label>
+                            <input type="text" name="ruleName" class="form-control form-control-sm" th:value="${r.ruleName}" required>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label small text-muted">参考分值</label>
+                            <input type="number" name="points" class="form-control form-control-sm" th:value="${r.points}">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small text-muted">说明</label>
+                            <input type="text" name="description" class="form-control form-control-sm" th:value="${r.description}">
+                        </div>
+                        <div class="col-md-1">
+                            <label class="form-label small text-muted">状态</label>
+                            <select name="enabled" class="form-select form-select-sm">
+                                <option value="1" th:selected="${r.enabled == 1}">启用</option>
+                                <option value="0" th:selected="${r.enabled == 0}">停用</option>
+                            </select>
+                        </div>
+                        <div class="col-md-1">
+                            <button type="submit" class="btn btn-primary btn-sm w-100">保存</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

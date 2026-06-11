@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layouts/admin-layout :: head-dashboard (pageTitle='数据概览')}"></head>
+<body>
+<div class="container-fluid">
+    <div class="row">
+        <div th:replace="~{layouts/admin-layout :: sidebar(${activePage}, ${pendingCount})}"></div>
+        <div class="col-md-10 p-4">
+            <div class="alert alert-warning d-flex align-items-center mb-4">
+                <div><strong>🛡️ 管理员模式</strong> — 负责任命板块主、封禁用户、增删板块与全站数据监控。帖子审核由各板块主负责。</div>
+            </div>
+            <h2 class="mb-4">数据概览</h2>
+            <div class="row mb-4">
+                <div class="col-md-3">
+                    <div class="card stat-card bg-primary text-white">
+                        <div class="card-body"><h6>总用户数</h6><h2 th:text="${userCount}">0</h2></div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card stat-card bg-success text-white">
+                        <div class="card-body"><h6>公开展示帖子</h6><h2 th:text="${postCount}">0</h2></div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card stat-card bg-info text-white">
+                        <div class="card-body"><h6>今日登录</h6><h2 th:text="${todayLogin}">0</h2></div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card stat-card bg-warning text-dark">
+                        <div class="card-body">
+                            <h6>板块数量</h6>
+                            <h2 th:text="${boardChartData != null ? boardChartData.size() : 0}">0</h2>
+                            <a href="/admin/boards" class="text-dark small">管理板块 →</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="row mb-4">
+                <div class="col-md-6">
+                    <div class="card">
+                        <div class="card-header">📈 用户增长趋势（近7天）</div>
+                        <div class="card-body"><div id="userChart" style="height: 300px;"></div></div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="card">
+                        <div class="card-header">📊 各板块发帖量</div>
+                        <div class="card-body"><div id="boardChart" style="height: 300px;"></div></div>
+                    </div>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-header">⚙️ 系统监控（Spring Boot Actuator）</div>
+                <div class="card-body">
+                    <p class="text-muted mb-2">通过 Actuator 端点查看应用健康状态与运行指标（轻量替代 Spring Boot Admin 监控面板）。</p>
+                    <a href="/actuator/health" target="_blank" class="btn btn-outline-primary btn-sm me-2">健康检查</a>
+                    <a href="/actuator/metrics" target="_blank" class="btn btn-outline-secondary btn-sm">运行指标</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<script th:inline="javascript">
+    var userGrowthLabels = /*[[${userGrowthLabels}]]*/ [];
+    var userGrowthCounts = /*[[${userGrowthCounts}]]*/ [];
+    var boardChartData = /*[[${boardChartData}]]*/ [];
+    var userChart = echarts.init(document.getElementById('userChart'));
+    userChart.setOption({
+        tooltip: { trigger: 'axis' },
+        xAxis: { type: 'category', data: userGrowthLabels },
+        yAxis: { type: 'value', minInterval: 1 },
+        series: [{ name: '新增用户', type: 'line', data: userGrowthCounts, smooth: true, areaStyle: {} }]
+    });
+    var boardChart = echarts.init(document.getElementById('boardChart'));
+    boardChart.setOption({
+        tooltip: { trigger: 'item' },
+        series: [{ type: 'pie', radius: '60%', data: boardChartData.length ? boardChartData : [{ value: 0, name: '暂无数据' }] }]
+    });
+    window.onresize = function() { userChart.resize(); boardChart.resize(); };
+</script>
+</body>
+</html>

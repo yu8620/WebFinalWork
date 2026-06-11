@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layouts/app-chrome :: head-base('奖励仓库')}"></head>
+<body class="layout-fixed-nav app-layout">
+
+<div th:replace="~{layouts/app-chrome :: top-navbar}"></div>
+<div th:replace="~{layouts/app-chrome :: left-sidebar('points', null)}"></div>
+
+<div class="main-content">
+    <div class="alert alert-success" th:if="${success}" th:text="${success}"></div>
+    <div class="alert alert-danger" th:if="${error}" th:text="${error}"></div>
+
+    <div th:replace="~{layouts/points-chrome :: sub-header('奖励仓库', '兑换获得的道具存放在此，头像框与纪念徽章可装备后在全站展示', null, 'warehouse')}"></div>
+
+    <div class="row g-3 mb-4" th:if="${currentFrame != null or currentBadge != null}">
+        <div class="col-md-6" th:if="${currentFrame != null}">
+            <div class="points-equipped-card equipped-active">
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+                    <div class="d-flex align-items-center gap-3">
+                        <span class="small text-muted fw-semibold">当前头像框</span>
+                        <span th:replace="~{layouts/avatar :: bbs-avatar(${session.user.avatar}, ${session.user.username}, ${currentFrame}, 'md')}"></span>
+                    </div>
+                    <form method="post" action="/points/warehouse/unequip-frame">
+                        <input type="hidden" name="_csrf" th:value="${_csrf}" th:if="${_csrf != null}">
+                        <button type="submit" class="btn btn-outline-secondary">卸下头像框</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6" th:if="${currentBadge != null}">
+            <div class="points-equipped-card equipped-active">
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="small text-muted fw-semibold">展示中徽章</span>
+                        <th:block th:replace="~{layouts/user-badges :: honor-badge(${currentBadge})}"></th:block>
+                    </div>
+                    <form method="post" action="/points/warehouse/unequip-badge">
+                        <input type="hidden" name="_csrf" th:value="${_csrf}" th:if="${_csrf != null}">
+                        <button type="submit" class="btn btn-outline-secondary">隐藏徽章</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-md-6 col-lg-4" th:each="r : ${rewards}">
+            <div class="points-shop-card" th:classappend="${r.equipped == 1} ? ' border-primary' : ''">
+                <div class="points-shop-card-body">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <span class="badge rounded-pill bg-light text-dark border"
+                              th:text="${T(org.example.webfinalwork.common.ShopItemTypes).label(r.itemType)}">类型</span>
+                        <span class="badge rounded-pill bg-primary" th:if="${r.equipped == 1}">展示中</span>
+                    </div>
+                    <div class="points-shop-card-preview">
+                        <span th:if="${r.itemType == 'AVATAR_FRAME'}"
+                              th:replace="~{layouts/avatar :: bbs-avatar(${session.user.avatar}, ${session.user.username}, ${r.effectKey}, 'lg')}"></span>
+                        <span class="fs-1" th:if="${r.itemType == 'BADGE'}"
+                              th:text="${T(org.example.webfinalwork.support.BadgeLabels).icon(r.effectKey)}">🏅</span>
+                        <span class="fs-1" th:if="${r.itemType != 'AVATAR_FRAME' and r.itemType != 'BADGE'}">🎁</span>
+                    </div>
+                    <h5 class="points-shop-card-name" th:text="${r.itemName}">奖励</h5>
+                    <p class="small text-muted mb-3"
+                       th:text="${#temporals.format(r.createdAt, 'yyyy-MM-dd HH:mm')} + ' 获得'"></p>
+                    <form th:if="${r.itemType == 'AVATAR_FRAME' and r.equipped != 1}"
+                          method="post" th:action="@{/points/warehouse/{id}/equip-frame(id=${r.id})}">
+                        <input type="hidden" name="_csrf" th:value="${_csrf}" th:if="${_csrf != null}">
+                        <button type="submit" class="btn btn-bbs points-shop-redeem-btn">装备头像框</button>
+                    </form>
+                    <form th:if="${r.itemType == 'BADGE' and r.equipped != 1}"
+                          method="post" th:action="@{/points/warehouse/{id}/equip-badge(id=${r.id})}">
+                        <input type="hidden" name="_csrf" th:value="${_csrf}" th:if="${_csrf != null}">
+                        <button type="submit" class="btn btn-bbs points-shop-redeem-btn">展示纪念徽章</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 text-center text-muted py-5" th:if="${#lists.isEmpty(rewards)}">
+            <div class="fs-1 mb-2">📦</div>
+            <p class="mb-3">仓库空空如也，去商城兑换一些好物吧</p>
+            <a href="/points/shop" class="btn btn-bbs px-4">去积分商城</a>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<div th:replace="~{layouts/app-chrome :: poll-scripts}"></div>
+</body>
+</html>

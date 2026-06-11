@@ -1,0 +1,414 @@
+﻿<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layouts/app-chrome :: head-base('个人中心')}"></head>
+<body class="layout-fixed-nav app-layout">
+
+<div th:replace="~{layouts/app-chrome :: top-navbar}"></div>
+<div th:replace="~{layouts/app-chrome :: left-sidebar('profile', null)}"></div>
+
+<style>
+    .avatar-wrap { position: relative; display: inline-block; }
+    .avatar-upload-btn {
+        position: absolute; bottom: 2px; right: 2px; width: 34px; height: 34px;
+        border-radius: 50%; border: 2px solid white;
+        font-size: 15px; cursor: pointer;
+        display: flex; align-items: center; justify-content: center;
+    }
+    .avatar-preview-full { max-width: 100%; max-height: 70vh; border-radius: 12px; object-fit: contain; }
+</style>
+
+<div class="main-content">
+
+    <div th:replace="~{layouts/site-nav :: board-owner-audit-banner}"></div>
+    <div th:replace="~{layouts/ban-banner :: ban-banner}"></div>
+    <div class="alert alert-success" th:if="${success}" th:text="${success}"></div>
+    <div class="alert alert-danger" th:if="${error}" th:text="${error}"></div>
+
+    <!-- 个人主页 Hero -->
+    <div class="profile-hero mb-3">
+        <div class="profile-hero-inner">
+            <div class="d-flex flex-wrap align-items-start gap-4 mb-4">
+                <div class="avatar-wrap flex-shrink-0">
+                    <div id="avatar-preview-wrap" style="cursor: zoom-in;" data-bs-toggle="modal" data-bs-target="#avatarViewModal"
+                         th:insert="~{layouts/avatar :: bbs-avatar(${user.avatar}, ${user.username}, ${user.avatarFrame}, 'xl')}"></div>
+                    <label class="avatar-upload-btn mb-0" for="avatar-file" title="更换头像">📷</label>
+                    <form th:action="@{/profile/avatar}" method="post" enctype="multipart/form-data" id="avatar-form" class="d-none"
+                          onsubmit="return guardBannedAction();">
+                        <input type="hidden" name="_csrf" th:value="${_csrf}" th:if="${_csrf != null}">
+                        <input type="file" name="file" id="avatar-file" accept="image/jpeg,image/png,image/gif,image/webp">
+                    </form>
+                </div>
+
+                <div class="flex-grow-1 min-width-0">
+                    <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                        <h3 class="mb-0 fw-bold" th:text="${user.username}">用户</h3>
+                        <th:block th:replace="~{layouts/user-badges :: honor-badge(${user.displayBadge})}"></th:block>
+                        <span class="profile-role-tag" th:if="${user.role == 'ADMIN'}">管理员</span>
+                        <span class="profile-role-tag" th:if="${user.role == 'BOARD_OWNER'}">板块主</span>
+                    </div>
+                    <p class="mb-3 small opacity-85">
+                        <span th:text="'UID ' + ${user.id}"></span>
+                        <span th:if="${user.createdAt != null}"
+                              th:text="' · 加入于 ' + ${#temporals.format(user.createdAt, 'yyyy-MM-dd')}"></span>
+                    </p>
+
+                    <div class="d-flex flex-wrap gap-2 mb-3">
+                        <div class="profile-stat-chip">
+                            <div class="num" th:text="${#lists.size(myPosts)}">0</div>
+                            <div class="lbl">帖子</div>
+                        </div>
+                        <div class="profile-stat-chip">
+                            <div class="num" th:text="${#lists.size(favorites)}">0</div>
+                            <div class="lbl">收藏</div>
+                        </div>
+                        <div class="profile-stat-chip">
+                            <a href="/points">
+                                <div class="num" th:text="${pointsBalance}">0</div>
+                                <div class="lbl">积分</div>
+                            </a>
+                        </div>
+                        <div class="profile-stat-chip" th:if="${levelProgress != null}">
+                            <div class="num" th:text="${levelProgress.experience}">0</div>
+                            <div class="lbl">经验</div>
+                        </div>
+                        <div class="profile-stat-chip" th:if="${pointsRank > 0}">
+                            <div class="num" th:text="'#' + ${pointsRank}">#0</div>
+                            <div class="lbl">积分排名</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="d-flex flex-wrap gap-2 flex-shrink-0">
+                    <button class="btn btn-light btn-sm fw-semibold" data-bs-toggle="modal" data-bs-target="#editModal">编辑资料</button>
+                    <button class="btn btn-outline-light btn-sm" data-bs-toggle="modal" data-bs-target="#passwordModal">修改密码</button>
+                </div>
+            </div>
+
+            <!-- 我的等级 -->
+            <div class="rounded-3 p-3" style="background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.2);"
+                 th:if="${levelProgress != null}">
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-2">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="profile-level-badge" th:text="'Lv.' + ${levelProgress.level}">Lv.1</div>
+                        <div>
+                            <div class="fw-bold">我的等级</div>
+                            <div class="small opacity-90"
+                                 th:if="${!levelProgress.maxLevel}"
+                                 th:text="|距离 Lv.${levelProgress.nextLevel} 还需 ${levelProgress.expRemaining} 经验|">升级提示</div>
+                            <div class="small opacity-90" th:if="${levelProgress.maxLevel}">已达最高等级 Lv.18</div>
+                        </div>
+                    </div>
+                    <div class="text-end small opacity-90">
+                        <div th:text="${levelProgress.expInLevel} + ' / ' + ${levelProgress.expNeeded}">0/50</div>
+                        <div>本级进度</div>
+                    </div>
+                </div>
+                <div class="profile-level-track mb-1">
+                    <div class="profile-level-bar" th:style="'width:' + ${levelProgress.progressPercent} + '%'"></div>
+                </div>
+                <div class="d-flex justify-content-between small opacity-85">
+                    <span th:text="'累计 ' + ${levelProgress.experience} + ' 经验'">累计经验</span>
+                    <span th:text="${levelProgress.progressPercent} + '%'">0%</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 快捷操作 -->
+    <div class="profile-quick-grid mb-4">
+        <a href="/points" class="profile-quick-btn primary">
+            <span class="ico">🎁</span>
+            <span>积分中心</span>
+        </a>
+        <a href="/points" class="profile-quick-btn" th:classappend="${signedToday} ? ' opacity-75' : ''">
+            <span class="ico" th:text="${signedToday} ? '✅' : '📅'">📅</span>
+            <span th:text="${signedToday} ? '已签到' : '去签到'">去签到</span>
+        </a>
+        <a href="/points/shop" class="profile-quick-btn">
+            <span class="ico">🛒</span>
+            <span>积分商城</span>
+        </a>
+        <a href="/points/warehouse" class="profile-quick-btn">
+            <span class="ico">📦</span>
+            <span>奖励仓库</span>
+        </a>
+        <a href="/notifications" class="profile-quick-btn">
+            <span class="ico">🔔</span>
+            <span>消息通知</span>
+        </a>
+        <a href="/appeal" class="profile-quick-btn">
+            <span class="ico">📩</span>
+            <span>账号申诉</span>
+        </a>
+        <button type="button" class="profile-quick-btn border-0" data-bs-toggle="modal" data-bs-target="#editModal">
+            <span class="ico">✏️</span>
+            <span>编辑资料</span>
+        </button>
+        <button type="button" class="profile-quick-btn border-0" data-bs-toggle="modal" data-bs-target="#passwordModal">
+            <span class="ico">🔒</span>
+            <span>修改密码</span>
+        </button>
+    </div>
+
+    <div class="row g-3">
+        <div class="col-lg-8">
+            <!-- Tab 导航 -->
+            <div class="profile-tab-nav" id="profileTabs" role="tablist">
+                <a th:class="'profile-tab-btn' + (${activeTab == 'posts'} ? ' active' : '')"
+                   href="/profile?tab=posts" data-tab="posts">
+                    📝 我的帖子<span class="profile-tab-count" th:text="${#lists.size(myPosts)}">0</span>
+                </a>
+                <a th:class="'profile-tab-btn' + (${activeTab == 'favorites'} ? ' active' : '')"
+                   href="/profile?tab=favorites" data-tab="favorites">
+                    ⭐ 我的收藏<span class="profile-tab-count" th:text="${#lists.size(favorites)}">0</span>
+                </a>
+                <a th:class="'profile-tab-btn' + (${activeTab == 'history'} ? ' active' : '')"
+                   href="/profile?tab=history" data-tab="history">
+                    📜 浏览历史<span class="profile-tab-count" th:text="${#lists.size(histories)}">0</span>
+                </a>
+            </div>
+
+            <div class="tab-content">
+                <div class="tab-pane fade" th:classappend="${activeTab == 'posts'} ? ' show active' : ''" id="myPosts">
+                    <div th:each="post : ${myPosts}" class="profile-content-card">
+                        <a th:href="@{/posts/{id}(id=${post.id})}" class="title-link d-block mb-2" th:text="${post.title}">标题</a>
+                        <div class="d-flex flex-wrap gap-3 small text-muted">
+                            <span th:text="${#temporals.format(post.createdAt, 'yyyy-MM-dd HH:mm')}">时间</span>
+                            <span>💬 <span th:text="${post.replyCount}">0</span></span>
+                            <span>👍 <span th:text="${post.likeCount}">0</span></span>
+                            <span>⭐ <span th:text="${post.favoriteCount}">0</span></span>
+                            <span th:if="${post.auditStatus == 0}" class="badge bg-warning text-dark">待审核</span>
+                            <span th:if="${post.auditStatus == 2}" class="badge bg-secondary">已驳回</span>
+                        </div>
+                    </div>
+                    <div class="text-center py-5 text-muted" th:if="${#lists.isEmpty(myPosts)}">
+                        <div style="font-size: 48px; margin-bottom: 10px;">📝</div>
+                        <p class="mb-3">还没有发布过帖子</p>
+                        <a href="/boards/1/posts/new" class="btn btn-bbs btn-sm">去发帖</a>
+                    </div>
+                </div>
+
+                <div class="tab-pane fade" th:classappend="${activeTab == 'favorites'} ? ' show active' : ''" id="favorites">
+                    <div th:each="fav : ${favorites}" class="profile-content-card">
+                        <a th:href="@{/posts/{id}(id=${fav.postId})}" class="title-link d-block"
+                           th:text="${fav.postTitle != null} ? ${fav.postTitle} : '帖子 #' + ${fav.postId}">收藏</a>
+                    </div>
+                    <div class="text-center py-5 text-muted" th:if="${#lists.isEmpty(favorites)}">
+                        <div style="font-size: 48px; margin-bottom: 10px;">⭐</div>
+                        <p>还没有收藏任何帖子</p>
+                    </div>
+                </div>
+
+                <div class="tab-pane fade" th:classappend="${activeTab == 'history'} ? ' show active' : ''" id="history">
+                    <div th:each="h : ${histories}" class="profile-content-card">
+                        <a th:href="@{/posts/{id}(id=${h.postId})}" class="title-link d-block mb-1" th:text="${h.postTitle}">历史</a>
+                        <div class="small text-muted" th:text="'浏览于 ' + ${#temporals.format(h.viewedAt, 'MM-dd HH:mm')}"></div>
+                    </div>
+                    <div class="text-center py-5 text-muted" th:if="${#lists.isEmpty(histories)}">
+                        <div style="font-size: 48px; margin-bottom: 10px;">📜</div>
+                        <p>暂无浏览记录</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 右侧栏 -->
+        <div class="col-lg-4">
+            <div class="profile-side-card mb-3">
+                <div class="card-head d-flex justify-content-between align-items-center">
+                    <span>基本资料</span>
+                    <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" data-bs-toggle="modal" data-bs-target="#editModal">编辑</button>
+                </div>
+                <div class="card-body-inner small">
+                    <div class="d-flex justify-content-between py-1 border-bottom">
+                        <span class="text-muted">邮箱</span>
+                        <span th:text="${user.email != null and !#strings.isEmpty(user.email)} ? ${user.email} : '未填写'">未填写</span>
+                    </div>
+                    <div class="d-flex justify-content-between py-1 border-bottom">
+                        <span class="text-muted">手机</span>
+                        <span th:text="${user.phone != null and !#strings.isEmpty(user.phone)} ? ${user.phone} : '未填写'">未填写</span>
+                    </div>
+                    <div class="d-flex justify-content-between py-1 border-bottom">
+                        <span class="text-muted">工作性质</span>
+                        <span th:text="${user.workNature != null and !#strings.isEmpty(user.workNature)} ? ${user.workNature} : '未填写'">未填写</span>
+                    </div>
+                    <div class="d-flex justify-content-between py-1 border-bottom">
+                        <span class="text-muted">工作地点</span>
+                        <span th:text="${user.workLocation != null and !#strings.isEmpty(user.workLocation)} ? ${user.workLocation} : '未填写'">未填写</span>
+                    </div>
+                    <div class="d-flex justify-content-between py-1">
+                        <span class="text-muted">联系方式</span>
+                        <span th:text="${user.contactInfo != null and !#strings.isEmpty(user.contactInfo)} ? ${user.contactInfo} : '未填写'">未填写</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="profile-side-card mb-3">
+                <div class="card-head">我的简介</div>
+                <div class="card-body-inner">
+                    <p class="text-muted mb-3" style="line-height: 1.65;"
+                       th:text="${user.bio != null and !#strings.isEmpty(user.bio)} ? ${user.bio} : '这个人很懒，什么都没有留下…'"></p>
+                    <button type="button" class="btn btn-outline-primary btn-sm w-100" data-bs-toggle="modal" data-bs-target="#editModal">编辑简介</button>
+                </div>
+            </div>
+
+            <div class="profile-side-card mb-3">
+                <div class="card-head">最近经验</div>
+                <div class="card-body-inner">
+                    <div th:each="rec : ${recentXpRecords}" class="profile-xp-item">
+                        <div>
+                            <div class="fw-semibold"
+                                 th:text="${T(org.example.webfinalwork.support.ExperienceRuleLabels).name(rec.ruleCode)}">签到</div>
+                            <div class="text-muted" style="font-size: 12px;"
+                                 th:text="${#temporals.format(rec.createdAt, 'MM-dd HH:mm')}">时间</div>
+                        </div>
+                        <span class="profile-xp-amt" th:text="'+' + ${rec.amount}">+10</span>
+                    </div>
+                    <div class="text-muted small text-center py-3" th:if="${#lists.isEmpty(recentXpRecords)}">
+                        暂无经验记录，发帖、回复、签到可获得经验
+                    </div>
+                </div>
+            </div>
+
+            <div class="profile-side-card mb-3">
+                <div class="card-head">经验规则</div>
+                <div class="card-body-inner">
+                    <div class="profile-xp-rule"><span>每日签到</span><span><strong>+10</strong> 起</span></div>
+                    <div class="profile-xp-rule"><span>发帖通过</span><span><strong>+15</strong></span></div>
+                    <div class="profile-xp-rule"><span>发表回复</span><span><strong>+5</strong> <small class="text-warning">每日一次</small></span></div>
+                    <div class="profile-xp-rule"><span>点赞互动</span><span><strong>+3</strong> <small class="text-warning">每日一次</small></span></div>
+                    <p class="small text-muted mb-0 mt-2">等级越高升级越难，最高 Lv.18</p>
+                </div>
+            </div>
+
+            <div class="profile-side-card">
+                <div class="card-head">账号安全</div>
+                <div class="card-body-inner small text-muted">
+                    <p class="mb-2">📷 点击头像右下角可上传新头像（jpg/png/gif/webp，最大 2MB）</p>
+                    <p class="mb-0">🔐 登录后 Session 不保存密码；表单提交受 CSRF 保护</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 编辑资料 Modal -->
+<div class="modal fade" id="editModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content" style="border-radius: 16px;">
+            <div class="modal-header border-0">
+                <h5 class="modal-title fw-bold">编辑资料</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form th:action="@{/profile/update}" method="post" onsubmit="return guardBannedAction();">
+                    <input type="hidden" name="_csrf" th:value="${_csrf}" th:if="${_csrf != null}">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">用户名</label>
+                            <input type="text" name="username" th:value="${user.username}" class="form-control" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">邮箱</label>
+                            <input type="email" name="email" th:value="${user.email}" class="form-control">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">手机号</label>
+                            <input type="text" name="phone" th:value="${user.phone}" class="form-control">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">工作性质</label>
+                            <input type="text" name="workNature" th:value="${user.workNature}" class="form-control" placeholder="学生/工程师等">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">工作地点</label>
+                            <input type="text" name="workLocation" th:value="${user.workLocation}" class="form-control">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">联系方式</label>
+                            <input type="text" name="contactInfo" th:value="${user.contactInfo}" class="form-control" placeholder="QQ/微信等">
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-bold">个人简介</label>
+                            <textarea name="bio" class="form-control" rows="4" th:text="${user.bio}" placeholder="介绍一下自己..."></textarea>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100 mt-3" style="background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%); border: none;">保存修改</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 头像大图预览 -->
+<div class="modal fade" id="avatarViewModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content border-0 shadow-lg" style="border-radius: 16px;">
+            <div class="modal-header border-0 pb-0">
+                <h5 class="modal-title fw-bold">头像预览</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body text-center pt-2 pb-4">
+                <img th:src="${user.avatar != null} ? ${user.avatar} : 'https://via.placeholder.com/400'"
+                     class="avatar-preview-full" alt="头像大图" id="avatar-view-full">
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 修改密码 Modal -->
+<div class="modal fade" id="passwordModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content" style="border-radius: 16px;">
+            <div class="modal-header border-0">
+                <h5 class="modal-title fw-bold">修改密码</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form th:action="@{/profile/password}" method="post" onsubmit="return guardBannedAction();">
+                    <input type="hidden" name="_csrf" th:value="${_csrf}" th:if="${_csrf != null}">
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">原密码</label>
+                        <input type="password" name="oldPassword" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">新密码</label>
+                        <input type="password" name="newPassword" class="form-control" required minlength="3">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">确认新密码</label>
+                        <input type="password" name="confirmPassword" class="form-control" required minlength="3">
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100"
+                            style="background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%); border: none;">
+                        确认修改
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    document.getElementById('avatar-file')?.addEventListener('change', function () {
+        if (!guardBannedAction()) {
+            this.value = '';
+            return;
+        }
+        if (this.files && this.files[0]) {
+            document.getElementById('avatar-form').submit();
+        }
+    });
+
+    document.getElementById('avatarViewModal')?.addEventListener('show.bs.modal', function () {
+        const img = document.querySelector('#avatar-preview-wrap .bbs-avatar-img');
+        const full = document.getElementById('avatar-view-full');
+        if (img?.src && full) {
+            full.src = img.src;
+        }
+    });
+</script>
+<div th:replace="~{layouts/app-chrome :: poll-scripts}"></div>
+</body>
+</html>

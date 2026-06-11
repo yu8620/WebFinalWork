@@ -1,0 +1,308 @@
+﻿<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <th:block th:replace="~{layouts/app-chrome :: head-base(${post.title})}"></th:block>
+    <th:block th:replace="~{layouts/board-ban-banner :: board-ban-guard-scripts}"></th:block>
+</head>
+<body class="layout-fixed-nav app-layout post-detail-page">
+
+<div th:replace="~{layouts/app-chrome :: top-navbar}"></div>
+<div th:replace="~{layouts/app-chrome :: left-sidebar('', ${post.boardId})}"></div>
+
+<div class="main-content">
+    <div th:unless="${auditFrom or showAuditBar}"
+         th:replace="~{layouts/site-nav :: board-owner-audit-banner}"></div>
+    <div th:replace="~{layouts/ban-banner :: ban-banner}"></div>
+    <div th:replace="~{layouts/board-ban-banner :: board-ban-banner}"></div>
+    <div class="alert alert-success" th:if="${success}" th:text="${success}"></div>
+    <div class="alert alert-danger" th:if="${error}" th:text="${error}"></div>
+
+    <div class="audit-action-bar bbs-alert-resubmit" th:if="${showResubmitBar}">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <div style="color:#991b1b;">
+                <strong>❌ 帖子未通过审核</strong>
+                <span class="ms-2 text-muted">请修改后重新提交给板块主审核</span>
+            </div>
+            <a th:href="@{/posts/{id}/edit(id=${post.id}, resubmit=true)}" class="btn btn-sm btn-warning">✏️ 修改并重新提交</a>
+        </div>
+    </div>
+
+    <div class="audit-action-bar" th:if="${showAuditBar}">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <div>
+                <strong>🛡️ 板块主审核</strong>
+                <span class="text-muted ms-2">当前帖子待审核，请预览内容后操作</span>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+                <form th:action="@{/board-owner/posts/{id}/approve(id=${post.id})}" method="post" style="display:inline;">
+                    <input type="hidden" name="_csrf" th:value="${_csrf}" th:if="${_csrf != null}">
+                    <input type="hidden" name="redirect" value="audit">
+                    <button type="submit" class="btn btn-sm btn-success">✅ 通过</button>
+                </form>
+                <form th:action="@{/board-owner/posts/{id}/reject(id=${post.id})}" method="post" style="display:inline;"
+                      onsubmit="return confirm('确定驳回该帖子？');">
+                    <input type="hidden" name="_csrf" th:value="${_csrf}" th:if="${_csrf != null}">
+                    <input type="hidden" name="redirect" value="audit">
+                    <button type="submit" class="btn btn-sm btn-outline-danger">❌ 驳回</button>
+                </form>
+                <a th:if="${auditFrom}" href="/board-owner/audit" class="btn btn-sm btn-outline-secondary">← 返回审核列表</a>
+                <a th:unless="${auditFrom}" href="/board-owner/audit" class="btn btn-sm btn-outline-secondary">审核列表</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="post-moderation-bar" th:if="${canModeratePost}">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <div>
+                <strong>📌 帖子管理</strong>
+                <span class="text-muted ms-2">当前身份：<span th:text="${moderationRole}">板块主</span></span>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+                <form th:action="@{/posts/{id}/moderate/top(id=${post.id})}" method="post" style="display:inline;"
+                      onsubmit="return guardBannedAction();">
+                    <input type="hidden" name="_csrf" th:value="${_csrf}" th:if="${_csrf != null}">
+                    <button type="submit" class="btn btn-sm"
+                            th:classappend="${post.isTop == 1} ? 'btn-outline-warning' : 'btn-warning'"
+                            th:text="${post.isTop == 1} ? '取消置顶' : '置顶'">置顶</button>
+                </form>
+                <form th:action="@{/posts/{id}/moderate/essence(id=${post.id})}" method="post" style="display:inline;"
+                      onsubmit="return guardBannedAction();">
+                    <input type="hidden" name="_csrf" th:value="${_csrf}" th:if="${_csrf != null}">
+                    <button type="submit" class="btn btn-sm"
+                            th:classappend="${post.isEssence == 1} ? 'btn-outline-success' : 'btn-success'"
+                            th:text="${post.isEssence == 1} ? '取消加精' : '加精'">加精</button>
+                </form>
+                <form th:if="${session.user.id != post.userId}"
+                      th:action="@{/posts/{id}/moderate/delete(id=${post.id})}" method="post" style="display:inline;"
+                      onsubmit="return guardBannedAction() && confirm('确定删除此帖子？');">
+                    <input type="hidden" name="_csrf" th:value="${_csrf}" th:if="${_csrf != null}">
+                    <button type="submit" class="btn btn-sm btn-outline-danger">删除帖子</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div th:replace="~{layouts/breadcrumb :: post-detail(${post.boardId}, ${post.boardName}, ${post.title})}"></div>
+
+    <article class="post-detail-panel mb-4"
+             th:classappend="(${post.isTop == 1} ? ' is-top' : '') + (${post.isEssence == 1} ? ' is-essence' : '')">
+        <div class="post-detail-accent" aria-hidden="true"></div>
+        <div class="post-detail-inner">
+            <header class="post-detail-header">
+                <div class="post-detail-badges">
+                    <span class="badge bbs-badge-top" th:if="${post.isTop == 1}">置顶</span>
+                    <span class="badge bbs-badge-essence" th:if="${post.isEssence == 1}">精华</span>
+                    <span th:if="${helpPost and post.rewardPoints > 0}" class="badge bg-warning text-dark">
+                        悬赏 <span th:text="${post.rewardPoints}">0</span> 积分
+                        <span th:if="${post.bountyClaimed == 1}">（已发放）</span>
+                        <span th:unless="${post.bountyClaimed == 1}">（待楼主采纳）</span>
+                    </span>
+                    <span th:if="${post.tags != null and post.tags != ''}"
+                          th:each="tag : ${#strings.arraySplit(post.tags, ',')}"
+                          class="bbs-tag bbs-tag-default" th:text="${tag}"></span>
+                </div>
+
+                <h1 class="post-detail-title" th:text="${post.title}">帖子标题</h1>
+
+                <div class="post-detail-author-bar">
+                    <div class="post-detail-author">
+                        <span th:replace="~{layouts/avatar :: bbs-avatar(${post.avatar}, ${post.username}, null, 'md')}"></span>
+                        <div class="post-detail-author-info">
+                            <div class="post-detail-author-line">
+                                <span class="post-detail-author-name" th:text="${post.username}">用户</span>
+                                <th:block th:replace="~{layouts/user-badges :: role-badges(${post.authorIsBoardOwner}, false)}"></th:block>
+                                <th:block th:replace="~{layouts/user-badges :: honor-badge(${post.displayBadge})}"></th:block>
+                            </div>
+                            <div class="post-detail-meta-chips">
+                                <span class="post-detail-chip">
+                                    <span class="post-detail-chip-icon">🕐</span>
+                                    <time th:text="${#temporals.format(post.createdAt, 'yyyy-MM-dd HH:mm')}"></time>
+                                </span>
+                                <span class="post-detail-chip">
+                                    <span class="post-detail-chip-icon">👁</span>
+                                    <span th:text="${post.viewCount} + ' 阅读'">0 阅读</span>
+                                </span>
+                                <a th:href="@{/boards/{id}(id=${post.boardId})}" class="post-detail-chip post-detail-board-chip">
+                                    <span class="post-detail-chip-icon">📂</span>
+                                    <span th:text="${post.boardName}">板块</span>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="post-detail-owner-actions"
+                         th:if="${session.user != null and session.user.id == post.userId and !showAuditBar}">
+                        <a th:href="@{/posts/{postId}/edit(postId=${post.id})}"
+                           class="btn btn-sm btn-bbs-outline">✏️ 编辑</a>
+                        <form th:action="@{/posts/{postId}/delete(postId=${post.id})}"
+                              method="post" style="display:inline;"
+                              onsubmit="return guardBannedAction() && confirm('确定要删除此帖子吗？');">
+                            <input type="hidden" name="_csrf" th:value="${_csrf}" th:if="${_csrf != null}">
+                            <button type="submit" class="btn btn-sm btn-outline-danger">删除</button>
+                        </form>
+                    </div>
+                </div>
+            </header>
+
+            <div class="post-detail-body">
+                <div class="post-content" th:utext="${post.content}"></div>
+            </div>
+
+            <footer class="post-detail-footer" th:if="${session.user != null and replyEnabled}">
+                <div class="bbs-interaction-bar mb-0 border-0 pt-0 mt-0">
+                    <button type="button" id="btn-like" class="bbs-interaction-btn"
+                            th:classappend="${liked} ? ' active' : ''">
+                        <span>👍</span>
+                        <span th:text="${liked} ? '已点赞' : '点赞'">点赞</span>
+                        <span id="like-count" class="bbs-interaction-count" th:text="${post.likeCount}">0</span>
+                    </button>
+                    <button type="button" id="btn-favorite" class="bbs-interaction-btn"
+                            th:classappend="${favorited} ? ' active' : ''">
+                        <span>⭐</span>
+                        <span th:text="${favorited} ? '已收藏' : '收藏'">收藏</span>
+                        <span id="favorite-count" class="bbs-interaction-count" th:text="${post.favoriteCount}">0</span>
+                    </button>
+                </div>
+            </footer>
+
+            <div class="post-detail-guest-tip" th:if="${session.user != null and !replyEnabled}">
+                <span class="post-detail-guest-tip-icon">🔒</span>
+                <span>帖子审核通过后可点赞或收藏</span>
+            </div>
+            <div class="post-detail-guest-tip" th:if="${session.user == null}">
+                <span class="post-detail-guest-tip-icon">👋</span>
+                <span>请 <a href="/login" class="post-detail-login-link">登录</a> 后点赞或收藏</span>
+            </div>
+        </div>
+    </article>
+
+    <div class="post-detail-notice alert alert-secondary" th:if="${!replyEnabled}">
+        <span th:if="${showAuditBar}">📋 帖子待审核中，审核通过前暂不可回复。</span>
+        <span th:if="${showResubmitBar}">❌ 帖子未通过审核，请修改后重新提交；审核前不会展示他人回复。</span>
+        <span th:unless="${showAuditBar or showResubmitBar}">帖子尚未公开展示，审核通过后可参与讨论。</span>
+    </div>
+
+    <th:block th:if="${replyEnabled}">
+        <section class="post-reply-panel">
+            <div class="reply-section-header">
+                <div>
+                    <h2 class="bbs-section-title mb-1">全部回复</h2>
+                    <p class="post-reply-subtitle mb-0">参与讨论，分享你的看法</p>
+                </div>
+                <span class="reply-section-count"><span id="reply-count" th:text="${replyCount}">0</span> 条</span>
+            </div>
+
+            <div id="reply-list" class="post-reply-list">
+                <div th:if="${#lists.isEmpty(flatReplies)}" class="bbs-empty py-4">
+                    <div class="bbs-empty-icon">💬</div>
+                    <p class="mb-0">暂无回复，来抢沙发吧！</p>
+                </div>
+                <div th:each="reply : ${flatReplies}" class="reply-card"
+                     th:classappend="${reply.nestedClass}"
+                     th:style="${reply.indentStyle}"
+                     th:attr="data-reply-id=${reply.id}, data-raw-content=${reply.content}, data-parent-id=${reply.parentId}">
+                    <div class="reply-card-inner">
+                        <span th:replace="~{layouts/avatar :: bbs-avatar(${reply.avatar}, ${reply.username}, ${reply.avatarFrame}, 'md')}"></span>
+                        <div class="reply-body">
+                            <div class="reply-meta">
+                                <span class="reply-author" th:text="${reply.username}">用户</span>
+                                <th:block th:replace="~{layouts/user-badges :: role-badges(${reply.authorIsBoardOwner}, ${reply.postAuthor})}"></th:block>
+                                <th:block th:replace="~{layouts/user-badges :: honor-badge(${reply.displayBadge})}"></th:block>
+                                <span th:if="${reply.isAdopted == 1}" class="reply-badge-adopted"
+                                      th:text="'已采纳 +' + ${reply.adoptedPoints} + ' 积分'">已采纳</span>
+                                <span class="reply-time" th:text="${#temporals.format(reply.createdAt, 'MM-dd HH:mm')}"></span>
+                            </div>
+                            <div class="reply-content">
+                                <span th:if="${reply.replyToUsername != null}" class="reply-to-tag"
+                                      th:text="'回复 @' + ${reply.replyToUsername} + ' '"></span>
+                                <span th:utext="${reply.formattedContent}"></span>
+                            </div>
+                            <div class="reply-actions">
+                                <button type="button" class="reply-action-btn reply-like-btn btn-reply-like"
+                                        th:if="${session.user != null}"
+                                        th:classappend="${reply.liked} ? ' active' : ''"
+                                        th:attr="data-reply-id=${reply.id}">
+                                    <span class="reply-action-icon">👍</span>
+                                    <span class="reply-like-count" th:attr="data-reply-id=${reply.id}"
+                                          th:text="${reply.likeCount != null ? reply.likeCount : 0}">0</span>
+                                </button>
+                                <span class="reply-action-btn reply-like-btn readonly" th:if="${session.user == null}">
+                                    <span class="reply-action-icon">👍</span>
+                                    <span class="reply-like-count" th:text="${reply.likeCount != null ? reply.likeCount : 0}">0</span>
+                                </span>
+                                <button type="button" class="reply-action-btn reply-reply-btn btn-reply-to"
+                                        th:if="${session.user != null}"
+                                        th:attr="data-reply-id=${reply.id}, data-username=${reply.username}">回复</button>
+                                <button type="button" class="reply-action-btn reply-adopt-btn btn-adopt-reply"
+                                        th:if="${session.user != null and canAdoptReply and reply.userId != post.userId and reply.isAdopted != 1}"
+                                        th:attr="data-reply-id=${reply.id}">采纳奖励</button>
+                                <button type="button" class="reply-action-btn reply-edit-btn btn-edit-reply"
+                                        th:if="${session.user != null and (session.user.id == reply.userId or canModeratePost)}"
+                                        th:attr="data-reply-id=${reply.id}">编辑</button>
+                                <button type="button" class="reply-action-btn reply-delete-btn btn-delete-reply"
+                                        th:if="${session.user != null and (session.user.id == reply.userId or canModeratePost)}"
+                                        th:attr="data-reply-id=${reply.id}">删除</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="reply-compose-card mt-4" th:if="${session.user != null}">
+                <div class="reply-compose-header">✍️ 发表回复</div>
+                <div class="reply-compose-body">
+                    <div class="alert alert-danger" id="reply-error"
+                         th:classappend="${error == null} ? 'd-none' : ''" th:text="${error}"></div>
+                    <div class="reply-target-bar d-none" id="reply-target-bar">
+                        <span id="reply-target-text"></span>
+                        <button type="button" class="btn btn-sm btn-link float-end p-0" id="cancel-reply-btn">取消</button>
+                    </div>
+                    <form id="reply-form">
+                        <input type="hidden" id="parent-id" value="">
+                        <div class="emoji-picker" id="emoji-picker"></div>
+                        <textarea id="reply-content" class="form-control mb-2" rows="4" required
+                                  placeholder="写下你的回复，可使用 @用户名 提及他人..."></textarea>
+                        <div class="reply-image-section" id="reply-image-section">
+                            <input type="file" id="reply-image-input" accept="image/jpeg,image/png,image/gif,image/webp" class="d-none">
+                            <button type="button" class="btn btn-sm btn-bbs-outline" id="reply-image-btn">📷 上传图片</button>
+                            <small class="text-muted ms-2">仅顶级回复可传图，楼中楼仅文字和表情</small>
+                            <div class="reply-image-preview" id="reply-image-preview"></div>
+                        </div>
+                        <button type="submit" class="btn btn-bbs mt-3">提交回复</button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="post-detail-guest-tip mt-3" th:if="${session.user == null}">
+                <span class="post-detail-guest-tip-icon">💬</span>
+                <span>请 <a href="/login" class="post-detail-login-link">登录</a> 后回复</span>
+            </div>
+        </section>
+    </th:block>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="/static/js/reply.js"></script>
+<script src="/static/js/interaction.js"></script>
+<script src="/static/js/notification-poll.js" th:if="${session.user != null}"></script>
+
+<script th:inline="javascript">
+    const postId = /*[[${post.id}]]*/ 0;
+    const currentUsername = /*[[${session.user != null ? session.user.username : ''}]]*/ '';
+    const currentUserId = /*[[${session.user != null ? session.user.id : 0}]]*/ 0;
+    const canModerateReplies = /*[[${canModeratePost}]]*/ false;
+    const replyEnabled = /*[[${replyEnabled}]]*/ false;
+    const bountyContext = {
+        canAdopt: /*[[${canAdoptReply}]]*/ false,
+        rewardPoints: /*[[${post.rewardPoints}]]*/ 0,
+        postAuthorId: /*[[${post.userId}]]*/ 0
+    };
+    if (replyEnabled && currentUserId) {
+        initReplySystem(postId, currentUsername, currentUserId, canModerateReplies, bountyContext);
+        initPostInteraction(postId);
+    }
+    if (currentUsername && typeof initNotificationPoll === 'function') {
+        initNotificationPoll();
+    }
+</script>
+</body>
+</html>

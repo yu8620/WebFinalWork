@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- 本板热门 / 搜索无结果推荐：th:replace="~{layouts/hot-posts :: compact-list(${posts}, '标题')}" -->
+<th:block th:fragment="compact-list(posts, sectionTitle)">
+    <section class="board-hot-panel" th:if="${posts != null and !#lists.isEmpty(posts)}">
+        <div class="board-hot-header">
+            <div>
+                <h2 class="bbs-section-title mb-1" th:text="${sectionTitle}">热门</h2>
+                <p class="board-hot-subtitle mb-0">按回复、点赞、收藏综合排序</p>
+            </div>
+            <span class="board-hot-badge">🔥 HOT</span>
+        </div>
+        <div class="board-hot-grid">
+            <a th:each="post, stat : ${posts}"
+               th:href="@{/posts/{id}(id=${post.id})}"
+               class="board-hot-card"
+               th:classappend="${stat.index == 0} ? ' is-top-hot' : ''">
+                <span class="board-hot-rank" th:text="${stat.index + 1}">1</span>
+                <div class="board-hot-card-body">
+                    <div class="board-hot-title" th:text="${post.title}">标题</div>
+                    <div class="board-hot-meta">
+                        <span class="board-hot-author" th:text="${post.username}">用户</span>
+                        <th:block th:replace="~{layouts/user-badges :: role-badges(${post.authorIsBoardOwner}, false)}"></th:block>
+                    </div>
+                    <div class="board-hot-stats">
+                        <span class="bbs-stat small">💬 <span th:text="${post.replyCount}">0</span></span>
+                        <span class="bbs-stat small">👍 <span th:text="${post.likeCount}">0</span></span>
+                        <span class="bbs-stat small">⭐ <span th:text="${post.favoriteCount}">0</span></span>
+                    </div>
+                </div>
+            </a>
+        </div>
+    </section>
+</th:block>
+</body>
+</html>

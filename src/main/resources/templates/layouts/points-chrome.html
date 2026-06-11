@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<!--
+  积分子页面通用头部 + 导航
+  th:replace="~{layouts/points-chrome :: sub-header('积分商城', '兑换后自动存入奖励仓库', ${balance}, 'shop')}"
+-->
+<th:block th:fragment="sub-header(title, subtitle, balance, active)">
+    <nav class="points-breadcrumb" aria-label="breadcrumb">
+        <a href="/points">积分中心</a>
+        <span class="sep">/</span>
+        <span class="current" th:text="${title}">页面</span>
+    </nav>
+
+    <div class="points-sub-nav mb-3" role="navigation">
+        <a href="/points" class="points-sub-nav-item" th:classappend="${active == 'hub'} ? ' active' : ''">
+            <span class="ico">🏠</span><span>积分中心</span>
+        </a>
+        <a href="/points/shop" class="points-sub-nav-item" th:classappend="${active == 'shop'} ? ' active' : ''">
+            <span class="ico">🛒</span><span>积分商城</span>
+        </a>
+        <a href="/points/warehouse" class="points-sub-nav-item" th:classappend="${active == 'warehouse'} ? ' active' : ''">
+            <span class="ico">📦</span><span>奖励仓库</span>
+        </a>
+        <a href="/points/history" class="points-sub-nav-item" th:classappend="${active == 'history'} ? ' active' : ''">
+            <span class="ico">📋</span><span>积分流水</span>
+        </a>
+        <a href="/points/rank" class="points-sub-nav-item" th:classappend="${active == 'rank'} ? ' active' : ''">
+            <span class="ico">🏆</span><span>积分排行</span>
+        </a>
+    </div>
+
+    <div class="points-sub-hero mb-4">
+        <div class="points-sub-hero-main">
+            <h1 class="points-sub-title" th:text="${title}">标题</h1>
+            <p class="points-sub-desc mb-0" th:if="${active == 'shop'}">
+                兑换后自动存入 <a href="/points/warehouse">奖励仓库</a>，头像框与徽章可装备展示
+            </p>
+            <p class="points-sub-desc mb-0"
+               th:if="${subtitle != null and active != 'shop'}"
+               th:text="${subtitle}">说明</p>
+        </div>
+        <div class="points-sub-balance" th:if="${balance != null}">
+            <span class="num" th:text="${balance}">0</span>
+            <span class="lbl">可用积分</span>
+        </div>
+    </div>
+</th:block>
+</body>
+</html>

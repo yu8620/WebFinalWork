@@ -1,0 +1,139 @@
+﻿<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <th:block th:replace="~{layouts/app-chrome :: head-base(${board.name})}"></th:block>
+    <th:block th:replace="~{layouts/board-ban-banner :: board-ban-guard-scripts}"></th:block>
+</head>
+<body class="layout-fixed-nav app-layout board-page"
+      th:classappend="'board-theme-' + (${board.id} % 4)">
+
+<div th:replace="~{layouts/app-chrome :: top-navbar}"></div>
+<div th:replace="~{layouts/app-chrome :: left-sidebar('', ${currentBoardId})}"></div>
+
+<div class="main-content">
+    <div th:replace="~{layouts/site-nav :: board-owner-audit-banner}"></div>
+    <div th:replace="~{layouts/ban-banner :: ban-banner}"></div>
+    <div th:replace="~{layouts/board-ban-banner :: board-ban-banner}"></div>
+    <div class="alert alert-success" th:if="${success}" th:text="${success}"></div>
+
+    <section class="board-hero">
+        <div class="board-hero-pattern" aria-hidden="true"></div>
+        <div class="board-hero-inner">
+            <div class="board-hero-main">
+                <div th:replace="~{layouts/breadcrumb :: board-hero(${board.name})}"></div>
+                <div class="d-flex align-items-start gap-3 mt-2 flex-wrap">
+                    <div class="board-hero-icon" th:text="${#strings.substring(board.name, 0, 1)}">板</div>
+                    <div class="board-hero-text">
+                        <h1 class="board-hero-title" th:text="${board.name}">板块</h1>
+                        <p class="board-hero-desc" th:text="${board.description}">板块简介</p>
+                        <div class="board-hero-meta">
+                            <span class="board-hero-chip">
+                                <span class="board-hero-chip-icon">📋</span>
+                                <span th:text="${postPage.total} + ' 篇帖子'">0 篇帖子</span>
+                            </span>
+                            <span class="board-hero-chip" th:if="${board.ownerUsername != null}">
+                                <span class="board-hero-chip-icon">🛡️</span>
+                                <span th:text="'版主 ' + ${board.ownerUsername}">版主</span>
+                            </span>
+                            <span class="board-hero-chip" th:if="${currentTag != null}">
+                                <span class="board-hero-chip-icon">🏷️</span>
+                                <span th:text="'筛选：' + ${currentTag}">标签</span>
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="board-hero-actions">
+                <a th:href="@{/boards/{boardId}/posts/new(boardId=${board.id})}"
+                   class="btn btn-bbs board-hero-btn" th:if="${session.user != null}">
+                    <span>✍️</span> 发表新帖
+                </a>
+                <a href="/login" class="btn btn-bbs-outline board-hero-btn" th:if="${session.user == null}">登录后发帖</a>
+            </div>
+        </div>
+    </section>
+
+    <div class="board-filter-card">
+        <div th:replace="~{layouts/sidebar :: tag-filter(${board.id}, ${currentTag})}"></div>
+    </div>
+
+    <div th:replace="~{layouts/hot-posts :: compact-list(${boardHotPosts}, '本板热门')}"></div>
+
+    <section class="board-post-panel">
+        <div class="board-post-panel-header">
+            <h2 class="bbs-section-title mb-0">全部帖子</h2>
+            <span class="board-post-panel-count" th:text="'共 ' + ${postPage.total} + ' 条'">共 0 条</span>
+        </div>
+
+        <div class="board-post-list" th:if="${!#lists.isEmpty(postPage.items)}">
+            <article class="board-post-card"
+                     th:each="post : ${postPage.items}"
+                     th:classappend="(${post.isTop == 1} ? ' is-top' : '') + (${post.isEssence == 1} ? ' is-essence' : '')">
+                <div class="board-post-card-accent" aria-hidden="true"></div>
+                <div class="board-post-card-body">
+                    <div class="board-post-card-top">
+                        <div class="board-post-badges">
+                            <span class="badge bbs-badge-top" th:if="${post.isTop == 1}">置顶</span>
+                            <span class="badge bbs-badge-essence" th:if="${post.isEssence == 1}">精华</span>
+                            <span th:if="${post.rewardPoints > 0}" class="badge bg-warning text-dark">
+                                悬赏 <span th:text="${post.rewardPoints}">0</span>
+                            </span>
+                        </div>
+                        <time class="board-post-time"
+                              th:text="${#temporals.format(post.createdAt, 'MM-dd HH:mm')}"></time>
+                    </div>
+                    <h3 class="board-post-title-wrap">
+                        <a th:href="@{/posts/{id}(id=${post.id})}" class="board-post-title" th:text="${post.title}">标题</a>
+                        <span th:if="${post.tags != null and post.tags != ''}"
+                              th:each="tag : ${#strings.arraySplit(post.tags, ',')}"
+                              class="bbs-tag bbs-tag-default ms-1" th:text="${tag}"></span>
+                    </h3>
+                    <p class="board-post-preview"
+                       th:if="${!#strings.isEmpty(post.content)}"
+                       th:text="${T(org.example.webfinalwork.support.PostPreview).of(post.content, 96)}"></p>
+                    <div class="board-post-footer">
+                        <div class="board-post-author">
+                            <span th:replace="~{layouts/avatar :: bbs-avatar(${post.avatar}, ${post.username}, null, 'sm')}"></span>
+                            <span class="board-post-author-name" th:text="${post.username}">用户</span>
+                            <th:block th:replace="~{layouts/user-badges :: role-badges(${post.authorIsBoardOwner}, false)}"></th:block>
+                            <th:block th:replace="~{layouts/user-badges :: honor-badge(${post.displayBadge})}"></th:block>
+                        </div>
+                        <div class="board-post-stats">
+                            <span class="bbs-stat board-stat-reply" title="回复">
+                                <span class="board-stat-icon">💬</span>
+                                <span th:text="${post.replyCount}">0</span>
+                            </span>
+                            <span class="bbs-stat board-stat-like" title="点赞">
+                                <span class="board-stat-icon">👍</span>
+                                <span th:text="${post.likeCount}">0</span>
+                            </span>
+                            <span class="bbs-stat board-stat-fav" title="收藏">
+                                <span class="board-stat-icon">⭐</span>
+                                <span th:text="${post.favoriteCount}">0</span>
+                            </span>
+                            <span class="bbs-stat board-stat-view" title="阅读" th:if="${post.viewCount > 0}">
+                                <span class="board-stat-icon">👁</span>
+                                <span th:text="${post.viewCount}">0</span>
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </article>
+        </div>
+
+        <div class="board-post-empty bbs-empty" th:if="${#lists.isEmpty(postPage.items)}">
+            <div class="bbs-empty-icon">📭</div>
+            <p class="mb-2 fw-semibold" th:text="${currentTag != null} ? '该标签下暂无帖子' : '暂无帖子'">暂无帖子</p>
+            <p class="text-muted small mb-3" th:if="${currentTag == null}">成为第一个发声的人吧</p>
+            <a th:href="@{/boards/{boardId}/posts/new(boardId=${board.id})}"
+               class="btn btn-bbs btn-sm" th:if="${session.user != null and currentTag == null}">发表第一篇</a>
+        </div>
+    </section>
+
+    <div th:with="boardPath=@{/boards/{id}(id=${board.id})}"
+         th:replace="~{layouts/sidebar :: pagination(${postPage}, ${boardPath}, ${currentTag})}"></div>
+</div>
+
+<div th:replace="~{layouts/app-chrome :: poll-scripts}"></div>
+</body>
+</html>

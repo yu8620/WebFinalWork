@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<th:block th:fragment="admin-link (iconClass)">
+    <a class="nav-link d-flex align-items-center" href="/admin"
+       th:if="${session.user != null && session.user.role == 'ADMIN'}">
+        <span class="nav-icon">🛠️</span>
+        <span>管理后台</span>
+        <span class="admin-audit-badge ms-auto"
+              th:classappend="${pendingAppealCount == null or pendingAppealCount == 0} ? ' d-none' : ''"
+              th:text="${pendingAppealCount}">0</span>
+    </a>
+</th:block>
+
+<th:block th:fragment="admin-appeal-banner">
+    <div class="admin-audit-banner"
+         th:classappend="${pendingAppealCount == null or pendingAppealCount == 0} ? ' d-none' : ''"
+         th:if="${session.user != null && session.user.role == 'ADMIN'}">
+        <div class="admin-audit-banner-inner">
+            <div>
+                <strong>📨 封禁申诉待办</strong>
+                <span class="ms-2">有 <span th:text="${pendingAppealCount}">0</span> 条申诉等待审核</span>
+            </div>
+            <a href="/admin/appeals" class="btn btn-sm btn-bbs">前往处理</a>
+        </div>
+    </div>
+</th:block>
+
+<th:block th:fragment="board-owner-link (iconClass)">
+    <a class="nav-link d-flex align-items-center" href="/board-owner/audit"
+       th:if="${session.user != null && session.user.role == 'BOARD_OWNER'}">
+        <span class="nav-icon">📌</span>
+        <span>板块主工作台</span>
+        <span id="nav-board-owner-audit-badge"
+              class="admin-audit-badge ms-auto"
+              th:classappend="${pendingAuditCount == null or pendingAuditCount == 0} ? ' d-none' : ''"
+              th:text="${pendingAuditCount}">0</span>
+    </a>
+</th:block>
+
+<th:block th:fragment="board-owner-audit-banner">
+    <div id="board-owner-audit-banner"
+         class="admin-audit-banner"
+         th:classappend="${pendingAuditCount == null or pendingAuditCount == 0} ? ' d-none' : ''"
+         th:if="${session.user != null && session.user.role == 'BOARD_OWNER'}">
+        <div class="admin-audit-banner-inner">
+            <div>
+                <strong>📋 板块审核提醒</strong>
+                <span class="ms-2">有 <span id="board-owner-audit-banner-count" th:text="${pendingAuditCount}">0</span> 篇帖子等待您审核</span>
+            </div>
+            <div class="d-flex gap-2">
+                <a href="/board-owner/audit" class="btn btn-sm btn-bbs">前往审核</a>
+                <button type="button" class="btn btn-sm btn-bbs-outline"
+                        onclick="document.getElementById('board-owner-audit-banner').classList.add('d-none')">稍后处理</button>
+            </div>
+        </div>
+    </div>
+</th:block>
+</body>
+</html>

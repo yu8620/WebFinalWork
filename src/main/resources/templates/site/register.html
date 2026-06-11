@@ -1,0 +1,59 @@
+﻿<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layouts/app-chrome :: head-base('注册')}"></head>
+<body class="auth-page">
+<nav class="auth-navbar d-flex justify-content-between align-items-center">
+    <a href="/" class="bbs-brand">BBS论坛</a>
+    <a href="/login" class="text-muted text-decoration-none small">已有账号？去登录</a>
+</nav>
+
+<div class="container">
+    <div class="auth-card card" style="max-width: 560px;">
+        <div class="card-body p-4 p-md-5">
+            <h3 class="text-center mb-1 auth-title">注册新账号</h3>
+            <p class="text-center text-muted small mb-4">填写基本信息即可加入论坛</p>
+
+            <div class="alert alert-danger" th:if="${error}" th:text="${error}"></div>
+
+            <form method="post" action="/register">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">用户名 *</label>
+                        <input type="text" name="username" class="form-control" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">密码 *</label>
+                        <input type="password" name="password" class="form-control" required>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label fw-semibold">邮箱</label>
+                        <input type="email" name="email" class="form-control">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">手机号</label>
+                        <input type="text" name="phone" class="form-control">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">工作性质</label>
+                        <input type="text" name="workNature" class="form-control" placeholder="学生/工程师等">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">工作地点</label>
+                        <input type="text" name="workLocation" class="form-control">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">联系方式</label>
+                        <input type="text" name="contactInfo" class="form-control" placeholder="QQ/微信等">
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-bbs w-100 py-2 mt-4">立即注册</button>
+            </form>
+
+            <div class="text-center mt-4">
+                <a href="/login" class="text-decoration-none" style="color: var(--bbs-pink);">已有账号？返回登录</a>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layouts/app-chrome :: head-base('积分流水')}"></head>
+<body class="layout-fixed-nav app-layout">
+
+<div th:replace="~{layouts/app-chrome :: top-navbar}"></div>
+<div th:replace="~{layouts/app-chrome :: left-sidebar('points', null)}"></div>
+
+<div class="main-content">
+    <div th:replace="~{layouts/points-chrome :: sub-header('积分流水', '查看积分收支明细，了解每一笔变动来源', ${balance}, 'history')}"></div>
+
+    <div class="points-panel">
+        <div class="table-responsive">
+            <table class="table points-table mb-0">
+                <thead>
+                <tr>
+                    <th>时间</th>
+                    <th>类型</th>
+                    <th>变动</th>
+                    <th>余额</th>
+                    <th>说明</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="rec : ${pageResult.items}">
+                    <td class="text-muted small" th:text="${#temporals.format(rec.createdAt, 'yyyy-MM-dd HH:mm')}"></td>
+                    <td class="fw-semibold" th:text="${rec.ruleName != null ? rec.ruleName : rec.ruleCode}"></td>
+                    <td th:class="${rec.amount >= 0} ? 'text-success fw-bold' : 'text-danger fw-bold'"
+                        th:text="${rec.amount >= 0 ? '+' : ''} + ${rec.amount}"></td>
+                    <td th:text="${rec.balanceAfter}"></td>
+                    <td class="small text-muted" th:text="${rec.remark}"></td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(pageResult.items)}">
+                    <td colspan="5" class="text-center text-muted py-5">暂无流水记录</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <nav th:if="${pageResult.totalPages > 1}" class="mt-4">
+        <ul class="pagination justify-content-center mb-0">
+            <li class="page-item" th:classappend="${!pageResult.hasPrev()} ? 'disabled'">
+                <a class="page-link" th:href="@{/points/history(page=${pageResult.page - 1})}">上一页</a>
+            </li>
+            <li class="page-item disabled">
+                <span class="page-link border-0 bg-transparent"
+                      th:text="${pageResult.page} + ' / ' + ${pageResult.totalPages}"></span>
+            </li>
+            <li class="page-item" th:classappend="${!pageResult.hasNext()} ? 'disabled'">
+                <a class="page-link" th:href="@{/points/history(page=${pageResult.page + 1})}">下一页</a>
+            </li>
+        </ul>
+    </nav>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<div th:replace="~{layouts/app-chrome :: poll-scripts}"></div>
+</body>
+</html>

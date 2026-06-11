@@ -1,0 +1,66 @@
+﻿<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layouts/admin-layout :: head (pageTitle='帖子浏览')}"></head>
+<body>
+<div class="container-fluid">
+    <div class="row">
+        <div th:replace="~{layouts/admin-layout :: sidebar(${activePage}, ${pendingCount})}"></div>
+        <div class="col-md-10 p-4">
+            <h2 class="mb-2">帖子浏览</h2>
+            <p class="text-muted mb-4">管理员仅可查看全站帖子。置顶、加精、删帖与审核由各板块主在其板块内处理。</p>
+            <form class="row g-2 mb-3" method="get" action="/admin/posts">
+                <div class="col-md-3">
+                    <input type="text" name="keyword" class="form-control" placeholder="标题/作者"
+                           th:value="${keyword}">
+                </div>
+                <div class="col-md-3">
+                    <select name="boardId" class="form-select">
+                        <option value="">全部板块</option>
+                        <option th:each="b : ${boards}" th:value="${b.id}" th:text="${b.name}"
+                                th:selected="${boardId != null and boardId == b.id}"></option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <select name="auditStatus" class="form-select">
+                        <option value="">全部审核状态</option>
+                        <option value="0" th:selected="${auditStatus != null and auditStatus == 0}">待审核</option>
+                        <option value="1" th:selected="${auditStatus != null and auditStatus == 1}">已通过</option>
+                        <option value="2" th:selected="${auditStatus != null and auditStatus == 2}">已驳回</option>
+                    </select>
+                </div>
+                <div class="col-md-2"><button type="submit" class="btn btn-primary w-100">搜索</button></div>
+                <div class="col-md-2"><a href="/admin/posts" class="btn btn-outline-secondary w-100">重置</a></div>
+            </form>
+            <table class="table table-hover">
+                <thead class="table-dark">
+                    <tr>
+                        <th>ID</th><th>标题</th><th>作者</th><th>板块</th><th>审核</th><th>置顶</th><th>精华</th><th>浏览</th><th>时间</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="post : ${postPage.items}">
+                        <td th:text="${post.id}"></td>
+                        <td><a th:href="@{/posts/{id}(id=${post.id})}" th:text="${post.title}" target="_blank"></a></td>
+                        <td th:text="${post.username}"></td>
+                        <td th:text="${post.boardName}"></td>
+                        <td>
+                            <span class="badge bg-warning" th:if="${post.auditStatus == 0}">待审核</span>
+                            <span class="badge bg-success" th:if="${post.auditStatus == 1}">已通过</span>
+                            <span class="badge bg-secondary" th:if="${post.auditStatus == 2}">已驳回</span>
+                        </td>
+                        <td><span class="badge" th:classappend="${post.isTop == 1} ? 'bg-danger' : 'bg-secondary'" th:text="${post.isTop == 1} ? '置顶' : '-'"></span></td>
+                        <td><span class="badge" th:classappend="${post.isEssence == 1} ? 'bg-success' : 'bg-secondary'" th:text="${post.isEssence == 1} ? '精华' : '-'"></span></td>
+                        <td th:text="${post.viewCount}"></td>
+                        <td th:text="${#temporals.format(post.createdAt, 'MM-dd HH:mm')}"></td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(postPage.items)}">
+                        <td colspan="9" class="text-center text-muted py-4">暂无匹配帖子</td>
+                    </tr>
+                </tbody>
+            </table>
+            <div th:replace="~{layouts/admin-layout :: pagination(${postPage}, '/admin/posts', ${keyword}, null, null, ${boardId}, ${auditStatus}, null, null)}"></div>
+        </div>
+    </div>
+</div>
+</body>
+</html>
